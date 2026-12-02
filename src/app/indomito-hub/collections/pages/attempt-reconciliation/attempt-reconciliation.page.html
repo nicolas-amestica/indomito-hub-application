@@ -3,7 +3,7 @@
     <div>
       <p class="text-sm text-muted">Cobranza · Khipu</p>
       <h1 class="mt-2 text-3xl font-semibold text-ink">Conciliar intento ambiguo</h1>
-      <p class="mt-2 break-all text-sm text-muted">{{ attemptId }}</p>
+      <p class="mt-2 break-all text-sm text-muted">Referencia Hub: {{ attemptId }}</p>
     </div>
     <a pButton severity="secondary" outlined routerLink="/contratos">Volver a contratos</a>
   </header>
@@ -41,6 +41,32 @@
       @if (r.status === 'PENDING') {
         <p-message severity="warn">El intento sigue bloqueado. No abras otro cobro.</p-message>
       }
+      @if (r.canDelete) {
+        <div class="mt-4 flex flex-col items-start gap-3 border-t border-line/75 pt-4 dark:border-line/55">
+          <div class="flex items-start gap-3">
+            <p-checkbox
+              inputId="deletion-reviewed"
+              [binary]="true"
+              [formControl]="deletionReviewed"
+            />
+            <label for="deletion-reviewed">
+              Confirmo que revisé el cobro {{ r.paymentId }} y que el cliente no tuvo un débito.
+              Eliminar este cobro en Khipu es irreversible.
+            </label>
+          </div>
+          <button
+            pButton
+            type="button"
+            severity="danger"
+            outlined
+            [dt]="deleteButtonTokens"
+            [disabled]="busy() || !deletionReviewed.value"
+            (click)="deletePendingPayment()"
+          >
+            Eliminar cobro en Khipu
+          </button>
+        </div>
+      }
       @if (r.status === 'REVIEW_REQUIRED') {
         <p-message severity="warn"
           >Khipu no acredita un pago normal o el monto requiere revisión. No se contabilizó como
@@ -64,7 +90,11 @@
     </p-panel>
   }
   <p-panel header="Consultar proveedor"
-    ><form [formGroup]="form" (ngSubmit)="reconcile()" class="flex flex-col gap-5">
+    ><p class="mb-4 text-sm text-muted">
+      Busca la referencia Hub en el motivo del cobro, en Cobros enviados de Khipu. Para cobros
+      anteriores a esta referencia, cruza el motivo, monto y fecha con el historial de la cuenta.
+    </p>
+    <form [formGroup]="form" (ngSubmit)="reconcile()" class="flex flex-col gap-5">
       <div class="flex flex-col gap-2">
         <label for="payment-id">ID de pago Khipu (solo si la creación quedó sin respuesta)</label
         ><input pInputText id="payment-id" formControlName="paymentId" maxlength="12" />

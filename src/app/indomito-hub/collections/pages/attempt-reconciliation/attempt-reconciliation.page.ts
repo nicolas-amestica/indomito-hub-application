@@ -10,6 +10,7 @@ import { Message } from 'primeng/message';
 import { Panel } from 'primeng/panel';
 import { Textarea } from 'primeng/textarea';
 import { newUlid } from '../../../../shared/fn/new-ulid';
+import { KHIPU_DELETE_BUTTON_TOKENS } from '../../constants/attempt-reconciliation-design-tokens';
 import type {
   AttemptReconciliationRequest,
   AttemptReconciliationState,
@@ -37,6 +38,8 @@ export class AttemptReconciliationPage {
   protected readonly attemptId = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
   protected readonly busy = signal(false);
   protected readonly error = signal('');
+  protected readonly deleteButtonTokens = KHIPU_DELETE_BUTTON_TOKENS;
+  protected readonly deletionReviewed = new FormControl(false, { nonNullable: true });
   protected readonly result = signal<AttemptReconciliationState | null>(null);
   private pending: AttemptReconciliationRequest | null = null;
   protected readonly form = new FormGroup({
@@ -67,9 +70,27 @@ export class AttemptReconciliationPage {
       };
       this.form.disable();
     }
+    this.submit(this.pending);
+  }
+
+  protected deletePendingPayment(): void {
+    const state = this.result();
+    if (this.busy() || !state?.canDelete || !this.deletionReviewed.value || !this.pending) return;
+    this.submit({
+      commandId: newUlid(),
+      reason: this.pending.reason,
+      deletePendingPaymentId: state.paymentId,
+    });
+  }
+
+  private submit(request: AttemptReconciliationRequest): void {
+    this.error.set('');
+    this.deletionReviewed.reset();
+    const deleting = !!request.deletePendingPaymentId;
+    this.result.set(null);
     this.busy.set(true);
     this.api
-      .reconcile(this.attemptId, this.pending)
+      .reconcile(this.attemptId, request)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (state) => {
@@ -80,7 +101,9 @@ export class AttemptReconciliationPage {
         error: () => {
           this.busy.set(false);
           this.error.set(
-            'No se pudo confirmar el estado. No liberes la cuota ni crees otro cobro; reintenta esta misma consulta.',
+            deleting
+              ? 'No se pudo verificar el cierre. Consulta y concilia de nuevo antes de crear otro cobro.'
+              : 'No se pudo confirmar el estado. No liberes la cuota ni crees otro cobro; reintenta esta misma consulta.',
           );
         },
       });

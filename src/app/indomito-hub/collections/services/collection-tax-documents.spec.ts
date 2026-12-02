@@ -43,19 +43,27 @@ describe('CollectionTaxDocuments', () => {
     record.flush({ data: { requestId: 'request/id' } });
   });
 
-  it('combina solicitudes pendientes y registradas ordenadas desde la más reciente', () => {
-    let requestIds: string[] = [];
-    service.listAll().subscribe(page => requestIds = page.items.map(item => item.requestId));
+  it('solicita la siguiente página de emitidas con el cursor entregado por la API', () => {
+    const url = `${environment.apiUrl}/pagos/documentos-tributarios/pendientes`;
+    const cursor = '2026-10-30T21:01:32.123Z#boleta';
+    service.list('RECORDED').subscribe((page) => {
+      expect(page.items).toHaveLength(1);
+      service.list('RECORDED', page.nextCursor).subscribe((nextPage) => {
+        expect(nextPage.items).toEqual([]);
+        expect(nextPage.nextCursor).toBeUndefined();
+      });
+    });
 
-    const requests = http.match(request =>
-      request.url === `${environment.apiUrl}/pagos/documentos-tributarios/pendientes`,
+    http.expectOne(`${url}?status=RECORDED`).flush({
+      data: { items: [{ requestId: 'boleta' }], nextCursor: cursor },
+    });
+    const next = http.expectOne(
+      (request) =>
+        request.url === url &&
+        request.params.get('status') === 'RECORDED' &&
+        request.params.get('cursor') === cursor,
     );
-    expect(requests.length).toBe(2);
-    const pending = requests.find(request => request.request.params.get('status') === 'PENDING');
-    const recorded = requests.find(request => request.request.params.get('status') === 'RECORDED');
-    pending?.flush({ data: { items: [{ requestId: 'older', requestedAt: '2026-10-29T12:00:00Z' }] } });
-    recorded?.flush({ data: { items: [{ requestId: 'caso-1', requestedAt: '2026-10-30T21:01:32Z' }] } });
-
-    expect(requestIds).toEqual(['caso-1', 'older']);
+    expect(next.request.urlWithParams).toContain('%23boleta');
+    next.flush({ data: { items: [] } });
   });
 });

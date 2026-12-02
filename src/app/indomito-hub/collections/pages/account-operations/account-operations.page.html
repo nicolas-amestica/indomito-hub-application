@@ -97,7 +97,10 @@
                 {{ attempt.amount | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }} ·
                 {{ attempt.status }}
               </p>
-              <p class="break-all text-sm text-muted">{{ attempt.id }}</p>
+              <p class="break-all text-sm text-muted">Referencia Hub: {{ attempt.id }}</p>
+              @if (attempt.paymentId) {
+                <p class="break-all text-sm text-muted">ID de pago Khipu: {{ attempt.paymentId }}</p>
+              }
             </div>
             <a
               pButton

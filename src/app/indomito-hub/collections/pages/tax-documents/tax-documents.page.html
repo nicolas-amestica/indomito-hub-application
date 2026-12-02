@@ -18,8 +18,8 @@
   }
   @if (rejectedCount() > 0) {
     <p-message severity="error"
-      >Hay {{ rejectedCount() }} boleta(s) rechazada(s) por el SII que requieren revisión y
-      reemisión.</p-message
+      >En esta página hay {{ rejectedCount() }} boleta(s) rechazada(s) por el SII que requieren
+      revisión y reemisión.</p-message
     >
   }
 
@@ -238,12 +238,33 @@
             <ng-template #header>
               <span>Boletas emitidas y pendientes</span>
             </ng-template>
+            <div class="mb-4 flex flex-wrap gap-2" role="group" aria-label="Tipo de listado">
+              @for (option of queueOptions; track option.value) {
+                <button
+                  pButton
+                  type="button"
+                  severity="secondary"
+                  [outlined]="queue() !== option.value"
+                  [class]="queue() === option.value
+                    ? 'bg-brand! text-night! border-brand! hover:bg-brand-hover! active:bg-brand-active!'
+                    : 'bg-surface! text-ink! border-line/75! hover:bg-canvas! dark:border-line/55!'"
+                  [attr.aria-pressed]="queue() === option.value"
+                  [disabled]="busy()"
+                  (click)="changeQueue(option.value)"
+                >
+                  {{ option.label }}
+                </button>
+              }
+            </div>
+            @if (listError()) {
+              <p-message severity="error" styleClass="mb-4">{{ listError() }}</p-message>
+            }
             <section
               class="mb-5 grid gap-4 rounded-xl border border-line/75 p-4 dark:border-line/55 md:grid-cols-2 xl:grid-cols-5"
-              aria-label="Filtros de boletas"
+              aria-label="Filtros de la página actual"
             >
               <div class="flex flex-col gap-2 xl:col-span-2">
-                <label for="tax-document-search">Buscar</label
+                <label for="tax-document-search">Buscar en esta página</label
                 ><input
                   pInputText
                   id="tax-document-search"
@@ -340,9 +361,13 @@
             <div
               class="mb-5 flex flex-col gap-3 rounded-xl border border-line/75 bg-canvas/60 p-3 dark:border-line/55 sm:flex-row sm:items-center sm:justify-between"
             >
-              <p class="text-sm text-muted">
-                <span class="font-semibold text-ink">{{ filteredItems().length }}</span> de
-                {{ items().length }} documentos visibles
+              <p class="text-sm text-muted" role="status">
+                @if (listBusy()) {
+                  Cargando boletas…
+                } @else {
+                  Página {{ pageNumber() }} · {{ filteredItems().length }} de {{ items().length }}
+                  boletas en esta página
+                }
               </p>
               <button
                 pButton
@@ -364,9 +389,6 @@
               <div class="app-table-viewport">
                 <p-table
                   [value]="filteredItems()"
-                  [paginator]="filteredItems().length > 10"
-                  [rows]="10"
-                  [rowsPerPageOptions]="[10, 25, 50]"
                   [scrollable]="true"
                   [tableStyle]="{ 'min-width': '64rem' }"
                   tableStyleClass="[&_th]:border-line/50! [&_td]:border-line/50! dark:[&_th]:border-line/35! dark:[&_td]:border-line/35!"
@@ -496,7 +518,7 @@
                   >
                   <ng-template #emptymessage
                     ><tr>
-                      <td colspan="8">No hay boletas que coincidan con los filtros.</td>
+                      <td colspan="8">{{ listBusy() ? "Cargando boletas…" : "No hay boletas para mostrar en esta página." }}</td>
                     </tr></ng-template
                   >
                 </p-table>
@@ -614,10 +636,37 @@
                 </article>
               } @empty {
                 <p class="py-8 text-center text-sm text-muted">
-                  No hay boletas que coincidan con los filtros.
+                  {{ listBusy() ? "Cargando boletas…" : "No hay boletas para mostrar en esta página." }}
                 </p>
               }
             </div>
+            <nav
+              class="mt-4 flex flex-wrap justify-end gap-2"
+              aria-label="Paginación de boletas"
+            >
+              <button
+                pButton
+                type="button"
+                severity="secondary"
+                outlined
+                class="bg-surface! text-ink! border-line/75! hover:bg-canvas! dark:border-line/55!"
+                [disabled]="busy() || pageNumber() === 1"
+                (click)="previousPage()"
+              >
+                Anterior
+              </button>
+              <button
+                pButton
+                type="button"
+                severity="secondary"
+                outlined
+                class="bg-surface! text-ink! border-line/75! hover:bg-canvas! dark:border-line/55!"
+                [disabled]="busy() || !nextCursor()"
+                (click)="nextPage()"
+              >
+                Siguiente
+              </button>
+            </nav>
           </p-panel>
 
           <p-dialog
