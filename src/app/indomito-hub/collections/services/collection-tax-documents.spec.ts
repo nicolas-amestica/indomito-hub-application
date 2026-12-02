@@ -43,6 +43,27 @@ describe('CollectionTaxDocuments', () => {
     record.flush({ data: { requestId: 'request/id' } });
   });
 
+  it('recorre incluso páginas vacías con cursor y entrega todos los registros al terminar', () => {
+    const url = `${environment.apiUrl}/pagos/documentos-tributarios/pendientes?status=ALL`;
+    const next = vi.fn();
+    service.listAll().subscribe(next);
+
+    http.expectOne(url).flush({
+      data: { items: [{ requestId: 'primera' }], nextCursor: 'cursor1' },
+    });
+    http.expectOne(`${url}&cursor=cursor1`).flush({
+      data: { items: [], nextCursor: 'cursor2' },
+    });
+    expect(next).not.toHaveBeenCalled();
+    http.expectOne(`${url}&cursor=cursor2`).flush({
+      data: { items: [{ requestId: 'última' }] },
+    });
+    expect(next).toHaveBeenCalledExactlyOnceWith([
+      { requestId: 'primera' },
+      { requestId: 'última' },
+    ]);
+  });
+
   it('solicita la siguiente página de emitidas con el cursor entregado por la API', () => {
     const url = `${environment.apiUrl}/pagos/documentos-tributarios/pendientes`;
     const cursor = '2026-10-30T21:01:32.123Z#boleta';

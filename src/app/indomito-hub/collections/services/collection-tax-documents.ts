@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map } from 'rxjs';
+import { defer, EMPTY, expand, map, reduce, throwError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import type { ApiSuccessEnvelope } from '../../../core/http/api-response.interface';
 import type {
@@ -24,6 +24,27 @@ export class CollectionTaxDocuments {
     return this.http
       .get<ApiSuccessEnvelope<TaxDocumentPage>>(`${this.url}/pendientes`, { params })
       .pipe(map(({ data }) => data));
+  }
+
+  listAll() {
+    return defer(() => {
+      const cursors = new Set<string>();
+      return this.list('ALL').pipe(
+        expand(({ nextCursor }) => {
+          if (!nextCursor) return EMPTY;
+          if (cursors.has(nextCursor)) {
+            return throwError(() => new Error('Cursor de boletas repetido'));
+          }
+          cursors.add(nextCursor);
+          return this.list('ALL', nextCursor);
+        }, 1),
+        reduce((documents, page) => {
+          for (const document of page.items) documents.set(document.requestId, document);
+          return documents;
+        }, new Map<string, TaxDocumentRequest>()),
+        map((documents) => Array.from(documents.values())),
+      );
+    });
   }
 
   getConfiguration() {

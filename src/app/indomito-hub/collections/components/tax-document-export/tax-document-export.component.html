@@ -1,0 +1,48 @@
+<p-treeselect
+  #selection="ngModel"
+  ngModel
+  [placeholder]="busy() ? 'Preparando…' : 'Descargar'"
+  ariaLabel="Opciones de descarga de boletas"
+  size="small"
+  selectionMode="single"
+  panelStyleClass="border-line/75! dark:border-line/55!"
+  appendTo="body"
+  [options]="options"
+  [disabled]="disabled() || busy()"
+  (onNodeSelect)="selectOption($event.node)"
+  (onHide)="selection.reset()"
+/>
+<p-dialog
+  header="Descargar boletas de años anteriores"
+  [modal]="true"
+  [visible]="history() !== null"
+  (visibleChange)="!$event && history.set(null)"
+  [style]="{ width: 'min(26rem, calc(100vw - 2rem))' }"
+>
+  @if (years().length) {
+    <label for="tax-export-year" class="mb-2 block">Año de emisión</label>
+    <p-select
+      inputId="tax-export-year"
+      [options]="years()"
+      [ngModel]="year()"
+      (ngModelChange)="year.set($event)"
+      [disabled]="busy()"
+      panelStyleClass="border-line/75! dark:border-line/55!"
+      appendTo="body"
+      fluid
+    />
+    <div class="mt-4 flex justify-end">
+      <button pButton type="button" [loading]="busy()" (click)="downloadYear()">
+        Descargar Excel
+      </button>
+    </div>
+  } @else {
+    <p>No hay boletas emitidas en años anteriores.</p>
+  }
+  @if (message()) {
+    <p class="mt-3 text-sm text-muted" role="status">{{ message() }}</p>
+  }
+</p-dialog>
+@if (message() && history() === null) {
+  <p class="mt-2 text-sm text-muted" role="status">{{ message() }}</p>
+}

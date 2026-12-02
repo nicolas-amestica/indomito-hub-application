@@ -351,20 +351,26 @@
                   boletas en esta página
                 }
               </p>
-              <button
-                pButton
-                type="button"
-                size="small"
-                severity="secondary"
-                outlined
-                class="w-full sm:w-auto"
-                [loading]="busy()"
-                [disabled]="busy()"
-                (click)="load()"
-              >
-                <span class="icon-[tabler--refresh] size-4" aria-hidden="true"></span>Actualizar
-                boletas
-              </button>
+              <div class="flex flex-wrap items-start gap-2">
+                <app-tax-document-export
+                  [documents]="filteredItems()"
+                  [page]="pageNumber()"
+                  [disabled]="busy()"
+                />
+                <button
+                  pButton
+                  type="button"
+                  size="small"
+                  severity="secondary"
+                  outlined
+                  [loading]="busy()"
+                  [disabled]="busy()"
+                  (click)="load()"
+                >
+                  <span class="icon-[tabler--refresh] size-4" aria-hidden="true"></span>Actualizar
+                  boletas
+                </button>
+              </div>
             </div>
 
             <div class="hidden md:block">

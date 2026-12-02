@@ -58,10 +58,13 @@ import type {
 import { CollectionTaxDocuments } from '../../services/collection-tax-documents';
 import { ReceivedTaxDocumentsComponent } from '../../components/received-tax-documents/received-tax-documents.component';
 
+import { TaxDocumentExportComponent } from '../../components/tax-document-export/tax-document-export.component';
+
 @Component({
   selector: 'app-tax-documents',
   imports: [
     ReceivedTaxDocumentsComponent,
+    TaxDocumentExportComponent,
     CurrencyPipe,
     DatePipe,
     DecimalPipe,
