@@ -796,12 +796,12 @@
                           : 'Sin certificado'
                   "
               /></p-panel>
-              <p-panel header="Certificación"
+              <p-panel header="Emisión de boletas"
                 ><p class="text-lg font-semibold text-ink">
-                  {{ current.certificationApproved ? 'Aprobada' : 'Pendiente' }}
+                  {{ current.enabled ? 'Habilitada' : 'Deshabilitada' }}
                 </p>
                 <p class="mt-2 text-sm text-muted">
-                  Estado informado para el ambiente de certificación.
+                  {{ current.environment === 'PRODUCTION' ? 'Emisión en producción.' : 'Emisión en el ambiente de certificación del SII.' }}
                 </p></p-panel
               >
             </section>
