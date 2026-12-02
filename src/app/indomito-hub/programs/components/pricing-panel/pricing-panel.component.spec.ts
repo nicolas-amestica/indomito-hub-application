@@ -81,7 +81,13 @@ describe('PricingPanelComponent', () => {
 
   it('anuncia el piso de utilidad como advertencia sin invalidar valores permitidos', async () => {
     const { fixture, group } = createPanel({ warning: true, floor: 20 });
-    group.setValue({ usdIncreaseCLP: 60, brlIncreaseCLP: 20, utilityRate: 15, rechargeRate: 5 });
+    group.setValue({
+      usdIncreaseCLP: 60,
+      brlIncreaseCLP: 20,
+      utilityRate: 15,
+      khipuRate: 0,
+      rechargeRate: 5,
+    });
     await fixture.whenStable();
     const host = fixture.nativeElement as HTMLElement;
 

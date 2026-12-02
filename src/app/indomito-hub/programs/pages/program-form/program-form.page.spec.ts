@@ -317,6 +317,7 @@ describe('ProgramFormPage', () => {
       usdIncreaseCLP: 50,
       brlIncreaseCLP: 10,
       utilityRate: 20,
+      khipuRate: 0,
       rechargeRate: 5,
     });
     const crew = store.form.controls.crews.at(0);
@@ -772,6 +773,7 @@ function completeValidForm(store: ProgramFormStore, name = 'Brasil 2027'): void 
     usdIncreaseCLP: 50,
     brlIncreaseCLP: 10,
     utilityRate: 20,
+    khipuRate: 0,
     rechargeRate: 5,
   });
   const crew = store.form.controls.crews.at(0);

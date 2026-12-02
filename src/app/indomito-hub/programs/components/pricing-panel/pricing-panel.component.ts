@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { ReactiveFormsModule, type AbstractControl, type FormGroup } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
+import { InputNumber } from 'primeng/inputnumber';
 import { Select } from 'primeng/select';
 
 import { FIELD_LIMITS } from '../../constants/field-limits';
@@ -12,7 +13,7 @@ import type { ForeignCurrency } from '../../types/foreign-currency.type';
 /** Panel presentacional de resguardos, utilidad y recargo. */
 @Component({
   selector: 'app-pricing-panel',
-  imports: [DecimalPipe, ReactiveFormsModule, Select],
+  imports: [DecimalPipe, ReactiveFormsModule, InputNumber, Select],
   templateUrl: './pricing-panel.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

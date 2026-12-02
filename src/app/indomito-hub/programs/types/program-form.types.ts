@@ -76,6 +76,7 @@ export interface PricingControls {
   brlIncreaseCLP: FormControl<number | null>;
   utilityRate: FormControl<number | null>;
   rechargeRate: FormControl<number | null>;
+  khipuRate: FormControl<number>;
 }
 
 /**

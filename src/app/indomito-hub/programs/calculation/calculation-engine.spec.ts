@@ -263,6 +263,27 @@ describe('calculateProgram — casos límite', () => {
     expect(result.totals.totalPerPassengerCLP).toBe(75_334);
   });
 
+  it('incluye comisión e IVA de Khipu al final y reparte entre pasajeros pagantes', () => {
+    const input: CalculationInput = {
+      ...MINIMAL_PROGRAM,
+      schedule: { ...MINIMAL_PROGRAM.schedule, totalPassengers: 3, freePassengers: 1 },
+      pricing: { ...MINIMAL_PROGRAM.pricing, utilityRate: 20, rechargeRate: 10 },
+      services: [{ name: 'Traslado', chargeType: 'fixed', unitPrice: 100_000, currency: 'CLP' }],
+    };
+
+    const base = calculateProgram(input).totals;
+    const withCommission = calculateProgram({
+      ...input,
+      pricing: { ...input.pricing, khipuRate: 0.69 },
+    }).totals;
+
+    expect(base.totalCLP).toBe(157_080);
+    expect(withCommission.vatCLP).toBe(base.vatCLP);
+    expect(withCommission.khipuCommissionCLP).toBe(1_301);
+    expect(withCommission.totalCLP).toBe(158_381);
+    expect(withCommission.totalPerPassengerCLP).toBe(79_191);
+  });
+
   it('reparte un programa de un pasajero sin cambiar su total', () => {
     const result = calculateProgram({
       ...MINIMAL_PROGRAM,

@@ -89,6 +89,7 @@ describe('CatalogStore', () => {
     expect(form.controls.generals.controls.plan.value).toEqual(CATALOGS.plans[0]);
     expect(form.controls.generals.controls.plan.pristine).toBe(true);
     expect(form.controls.pricing.getRawValue()).toEqual({
+      khipuRate: 0.69,
       usdIncreaseCLP: 50,
       brlIncreaseCLP: 10,
       utilityRate: 20,

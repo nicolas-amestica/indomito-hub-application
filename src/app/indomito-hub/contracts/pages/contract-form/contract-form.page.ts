@@ -310,15 +310,20 @@ export class ContractFormPage {
     const content = program.content;
     const exchange = content.pricing.exchange;
     const effectiveRates = exchange ? buildEffectiveRates(content.pricing, exchange) : null;
-    const pricePerPerson = effectiveRates
-      ? calculateProgram({
-          schedule: content.schedule,
-          pricing: content.pricing,
-          rates: effectiveRates,
-          crews: content.crews,
-          services: content.services,
-        }).totals.totalPerPassengerCLP
-      : (content.totals?.totalPerPassengerCLP ?? 0);
+    const quotedPrice = content.pricing.khipuRate
+      ? content.totals?.totalPerPassengerCLP
+      : undefined;
+    const pricePerPerson =
+      quotedPrice ??
+      (effectiveRates
+        ? calculateProgram({
+            schedule: content.schedule,
+            pricing: content.pricing,
+            rates: effectiveRates,
+            crews: content.crews,
+            services: content.services,
+          }).totals.totalPerPassengerCLP
+        : (content.totals?.totalPerPassengerCLP ?? 0));
     this.programReference.set({
       id: program.id,
       name: program.name,

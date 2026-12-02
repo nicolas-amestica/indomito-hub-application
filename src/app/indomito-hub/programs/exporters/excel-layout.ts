@@ -174,6 +174,7 @@ function buildHeaderRows(
     metadataRow('Noches', numberCell(schedule.totalNights, CLP_FORMAT)),
     metadataRow('Utilidad (%)', numberCell(pricing.utilityRate, CURRENCY_FORMAT)),
     metadataRow('Recargo (%)', numberCell(pricing.rechargeRate, CURRENCY_FORMAT)),
+    metadataRow('Comisión Khipu (%)', numberCell(pricing.khipuRate ?? 0, CURRENCY_FORMAT)),
     ...program.crews.map((crew, index) =>
       metadataRow(`Documento tripulante ${index + 1}`, textCell(crew.documentId)),
     ),
@@ -273,6 +274,8 @@ function summaryRows(program: Program): ExcelRow[] {
     ['Neto con utilidad por persona', totals.netWithUtilityPerPassengerCLP, CLP_FORMAT],
     ['Recargo', totals.rechargeCLP, CLP_FORMAT],
     [`IVA (${totals.vatRate}%)`, totals.vatCLP, CLP_FORMAT],
+    ['Total sin comisión Khipu', totals.totalCLP - (totals.khipuCommissionCLP ?? 0), CLP_FORMAT],
+    ['Comisión Khipu con IVA', totals.khipuCommissionCLP ?? 0, CLP_FORMAT],
     ['Total programa', totals.totalCLP, CLP_FORMAT],
     ['Total por persona', totals.totalPerPassengerCLP, CLP_FORMAT],
   ];

@@ -59,6 +59,7 @@ export interface ProgramPricing {
   utilityRate: number;
   /** Porcentaje, 0 a 100. */
   rechargeRate: number;
+  khipuRate?: number;
   exchange: ExchangeSnapshot;
 }
 
@@ -131,6 +132,7 @@ export interface ProgramTotals {
   netWithUtilityCLP: number;
   netWithUtilityPerPassengerCLP: number;
   rechargeCLP: number;
+  khipuCommissionCLP?: number;
   totalCLP: number;
   totalPerPassengerCLP: number;
 }

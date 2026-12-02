@@ -39,6 +39,7 @@ export interface PricingInput {
   utilityRate: number;
   /** Porcentaje, 0 a 100. */
   rechargeRate: number;
+  khipuRate?: number;
 }
 
 /**

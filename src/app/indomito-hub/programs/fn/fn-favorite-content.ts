@@ -16,6 +16,7 @@ export function favoriteContentFromProgram(program: Program): FavoriteContent {
       brlIncreaseCLP: program.pricing.brlIncreaseCLP,
       utilityRate: program.pricing.utilityRate,
       rechargeRate: program.pricing.rechargeRate,
+      khipuRate: program.pricing.khipuRate,
       exchange: program.pricing.exchange,
     },
     rateOrigin: {

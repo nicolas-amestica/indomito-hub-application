@@ -18,6 +18,7 @@ describe('applyMarginDefaults', () => {
     applyMarginDefaults(pricing, MARGIN);
 
     expect(pricing.getRawValue()).toEqual({
+      khipuRate: 0.69,
       usdIncreaseCLP: 50,
       brlIncreaseCLP: 10,
       utilityRate: 20,
@@ -55,6 +56,7 @@ describe('applyMarginDefaults', () => {
     applyMarginDefaults(pricing, undefined);
 
     expect(pricing.getRawValue()).toEqual({
+      khipuRate: 0.69,
       usdIncreaseCLP: null,
       brlIncreaseCLP: null,
       utilityRate: null,

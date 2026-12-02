@@ -84,6 +84,7 @@ function completeCalculationFields(store: ProgramFormStore): void {
     usdIncreaseCLP: 50,
     brlIncreaseCLP: 10,
     utilityRate: 20,
+    khipuRate: 0,
     rechargeRate: 5,
   });
   form.controls.crews.at(0).setValue({
@@ -380,6 +381,7 @@ describe('ProgramFormStore', () => {
       usdIncreaseCLP: 50,
       brlIncreaseCLP: 10,
       utilityRate: 10,
+      khipuRate: 0,
       rechargeRate: 5,
     });
 

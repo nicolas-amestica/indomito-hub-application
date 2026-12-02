@@ -314,6 +314,18 @@
               {{ program().totals.vatCLP | clpAmount }} CLP
             </dd>
           </div>
+          @if (program().totals.khipuCommissionCLP; as commission) {
+            <div class="rounded-lg bg-surface px-3 py-2">
+              <dt class="block text-xs text-muted">Total sin comisión Khipu</dt>
+              <dd class="font-semibold tabular-nums text-ink">
+                {{ program().totals.totalCLP - commission | clpAmount }} CLP
+              </dd>
+            </div>
+            <div class="rounded-lg bg-surface px-3 py-2">
+              <dt class="block text-xs text-muted">Comisión Khipu con IVA</dt>
+              <dd class="font-semibold tabular-nums text-ink">{{ commission | clpAmount }} CLP</dd>
+            </div>
+          }
           <div class="rounded-lg bg-canvas px-3 py-2">
             <dt class="text-xs font-medium text-graphite">Total cotización</dt>
             <dd class="font-bold tabular-nums text-graphite">

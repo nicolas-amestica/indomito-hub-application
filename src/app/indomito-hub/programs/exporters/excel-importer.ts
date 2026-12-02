@@ -45,6 +45,9 @@ export function readProgramSheet(sheet: Worksheet, catalogs: CatalogResponse): I
     },
     schedule: { totalPassengers, freePassengers: numeric(metadata.get('Pasajeros liberados')) },
     pricing: {
+      khipuRate: metadata.has('Comisión Khipu (%)')
+        ? numeric(metadata.get('Comisión Khipu (%)'))
+        : 0,
       usdIncreaseCLP:
         numeric(metadata.get('Tasa efectiva USD')) - numeric(metadata.get('Tasa del día USD')),
       brlIncreaseCLP:

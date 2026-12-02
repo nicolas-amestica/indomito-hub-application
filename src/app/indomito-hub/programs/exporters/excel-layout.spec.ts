@@ -18,7 +18,8 @@ const EXPORTED_AT = new Date('2027-04-12T15:30:00.000Z');
 
 describe('buildExcelLayout', () => {
   it('genera un libro XLSX válido con el escritor real', async () => {
-    const input = fc.sample(arbCalculationInput(), 1)[0];
+    const sample = fc.sample(arbCalculationInput(), 1)[0];
+    const input = { ...sample, pricing: { ...sample.pricing, khipuRate: 0.69 } };
     const calculation = calculateProgram(input);
     const program = programFrom(input, calculation.rows, calculation.totals);
     const layout = buildExcelLayout(program, calculation.rows, EXPORTED_AT);
@@ -50,6 +51,7 @@ describe('buildExcelLayout', () => {
       freePassengers: input.schedule.freePassengers,
     });
     expect(restored.pricing.utilityRate).toBe(input.pricing.utilityRate);
+    expect(restored.pricing.khipuRate).toBe(0.69);
     expect(restored.crews.map((row) => row.documentId)).toEqual(
       program.crews.map((row) => row.documentId),
     );

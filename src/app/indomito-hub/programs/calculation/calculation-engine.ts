@@ -215,8 +215,12 @@ export function calculateProgram(
   const netWithUtilityCLP = netCLP + utilityCLP;
   const subtotalBeforeVatCLP = round(netWithUtilityCLP * (1 + pricing.rechargeRate / 100));
   const rechargeCLP = subtotalBeforeVatCLP - netWithUtilityCLP;
-  const totalCLP = round(subtotalBeforeVatCLP * (1 + taxes.vatRate / 100));
-  const vatCLP = totalCLP - subtotalBeforeVatCLP;
+  const totalBeforeKhipuCLP = round(subtotalBeforeVatCLP * (1 + taxes.vatRate / 100));
+  const vatCLP = totalBeforeKhipuCLP - subtotalBeforeVatCLP;
+  // La tarifa se aplica sobre el monto recaudado, que ya incluye la comisión.
+  const khipuRateWithVat = ((pricing.khipuRate ?? 0) / 100) * 1.19;
+  const totalCLP = ceil(totalBeforeKhipuCLP / (1 - khipuRateWithVat));
+  const khipuCommissionCLP = totalCLP - totalBeforeKhipuCLP;
   const payingPassengers = derivePayingPassengers(
     schedule.totalPassengers,
     schedule.freePassengers,
@@ -238,6 +242,7 @@ export function calculateProgram(
       netWithUtilityCLP,
       netWithUtilityPerPassengerCLP: perPassengerPrice(netWithUtilityCLP, payingPassengers),
       rechargeCLP,
+      ...(khipuCommissionCLP > 0 ? { khipuCommissionCLP } : {}),
       totalCLP,
       totalPerPassengerCLP: perPassengerPrice(totalCLP, payingPassengers),
     },

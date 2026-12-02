@@ -180,7 +180,10 @@ export class ProgramFormStore {
       );
       controls.schedule.setValue(content.schedule, { emitEvent: false });
       const { exchange: _, ...pricing } = content.pricing;
-      controls.pricing.setValue(pricing, { emitEvent: false });
+      controls.pricing.setValue(
+        { ...pricing, khipuRate: pricing.khipuRate ?? 0 },
+        { emitEvent: false },
+      );
 
       this.replaceImportedRows(content);
       this.nightsSourceState.set('user');
@@ -198,7 +201,10 @@ export class ProgramFormStore {
     this.form.controls.schedule.patchValue(content.schedule);
     if (content.schedule.totalNights != null)
       this.setNightsFromFavorite(content.schedule.totalNights);
-    this.form.controls.pricing.patchValue(content.pricing);
+    this.form.controls.pricing.patchValue({
+      ...content.pricing,
+      khipuRate: content.pricing.khipuRate ?? 0,
+    });
     this.replaceImportedRows(content);
     this.form.markAsDirty();
     this.refreshAllSections();
@@ -352,6 +358,7 @@ export class ProgramFormStore {
         brlIncreaseCLP: pricing.brlIncreaseCLP,
         utilityRate: pricing.utilityRate,
         rechargeRate: pricing.rechargeRate,
+        khipuRate: pricing.khipuRate,
         exchange: snapshot,
       },
       crews: crews.map((crew, index): CrewMember => {
@@ -430,6 +437,7 @@ function pricingInput(value: ProgramFormValue['pricing'], valid: boolean): Prici
     brlIncreaseCLP: value.brlIncreaseCLP,
     utilityRate: value.utilityRate,
     rechargeRate: value.rechargeRate,
+    khipuRate: value.khipuRate,
   };
 }
 

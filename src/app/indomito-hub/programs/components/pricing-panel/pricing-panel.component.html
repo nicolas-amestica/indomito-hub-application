@@ -250,6 +250,25 @@
       }
     </div>
 
+    <div class="flex flex-col gap-2">
+      <label for="program-khipu-rate" class="text-sm font-medium text-ink">
+        Comisión Khipu (%)
+      </label>
+      <p-inputnumber
+        inputId="program-khipu-rate"
+        formControlName="khipuRate"
+        locale="es-CL"
+        fluid
+        [min]="0"
+        [max]="84.03"
+        [maxFractionDigits]="2"
+        [invalid]="group().controls.khipuRate.touched && group().controls.khipuRate.invalid"
+      />
+      <p class="text-xs text-muted">
+        Ingresa la tarifa sin IVA. El cálculo incluye el IVA de la comisión.
+      </p>
+    </div>
+
     <div aria-live="polite" aria-atomic="true" class="lg:col-span-2">
       @if (belowUtilityFloor()) {
         <p

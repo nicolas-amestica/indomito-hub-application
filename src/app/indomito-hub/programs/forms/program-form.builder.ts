@@ -100,6 +100,10 @@ export function buildProgramForm(
         Validators.required,
         numericRangeValidator(FIELD_LIMITS.utilityRate),
       ]),
+      khipuRate: new FormControl(0.69, {
+        nonNullable: true,
+        validators: [Validators.required, Validators.min(0), Validators.max(84.03)],
+      }),
       rechargeRate: new FormControl<number | null>(null, [
         Validators.required,
         numericRangeValidator(FIELD_LIMITS.rechargeRate),
