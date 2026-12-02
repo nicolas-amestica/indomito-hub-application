@@ -238,24 +238,6 @@
             <ng-template #header>
               <span>Boletas emitidas y pendientes</span>
             </ng-template>
-            <div class="mb-4 flex flex-wrap gap-2" role="group" aria-label="Tipo de listado">
-              @for (option of queueOptions; track option.value) {
-                <button
-                  pButton
-                  type="button"
-                  severity="secondary"
-                  [outlined]="queue() !== option.value"
-                  [class]="queue() === option.value
-                    ? 'bg-brand! text-night! border-brand! hover:bg-brand-hover! active:bg-brand-active!'
-                    : 'bg-surface! text-ink! border-line/75! hover:bg-canvas! dark:border-line/55!'"
-                  [attr.aria-pressed]="queue() === option.value"
-                  [disabled]="busy()"
-                  (click)="changeQueue(option.value)"
-                >
-                  {{ option.label }}
-                </button>
-              }
-            </div>
             @if (listError()) {
               <p-message severity="error" styleClass="mb-4">{{ listError() }}</p-message>
             }

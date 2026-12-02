@@ -52,7 +52,6 @@ import type {
   TaxConfigurationInput,
   TaxConfigurationSummary,
   TaxDocumentItem,
-  TaxDocumentListStatus,
   TaxDocumentRequest,
   TaxDocumentStatus,
 } from '../../interfaces/tax-document.interface';
@@ -98,11 +97,6 @@ export class TaxDocumentsPage {
   protected readonly listBusy = signal(false);
   protected readonly busy = computed(() => this.actionBusy() || this.listBusy());
   protected readonly listError = signal('');
-  protected readonly queue = signal<TaxDocumentListStatus>('RECORDED');
-  protected readonly queueOptions = [
-    { label: 'Emitidas', value: 'RECORDED' },
-    { label: 'Pendientes', value: 'PENDING' },
-  ] as const;
   private readonly pageCursors = signal(['']);
   protected readonly pageNumber = computed(() => this.pageCursors().length);
   protected readonly nextCursor = signal('');
@@ -244,45 +238,37 @@ export class TaxDocumentsPage {
   }
 
   protected load(): void {
-    if (!this.busy()) this.loadPage(this.queue(), ['']);
-  }
-
-  protected changeQueue(queue: TaxDocumentListStatus): void {
-    if (!this.busy() && queue !== this.queue()) {
-      this.loadPage(queue, ['']);
-    }
+    if (!this.busy()) this.loadPage(['']);
   }
 
   protected previousPage(): void {
     if (this.busy() || this.pageNumber() === 1) return;
-    this.loadPage(this.queue(), this.pageCursors().slice(0, -1));
+    this.loadPage(this.pageCursors().slice(0, -1));
   }
 
   protected nextPage(): void {
     const cursor = this.nextCursor();
     if (this.busy() || !cursor) return;
-    this.loadPage(this.queue(), [...this.pageCursors(), cursor]);
+    this.loadPage([...this.pageCursors(), cursor]);
   }
 
-  private loadPage(queue: TaxDocumentListStatus, cursors: string[]): void {
+  private loadPage(cursors: string[]): void {
     this.listBusy.set(true);
     this.listError.set('');
     this.api
-      .list(queue, cursors.at(-1))
+      .list('ALL', cursors.at(-1))
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.listBusy.set(false)),
       )
       .subscribe({
         next: (page) => {
-          const isForward = queue === this.queue() && cursors.length > this.pageNumber();
+          const isForward = cursors.length > this.pageNumber();
           // DynamoDB puede devolver un cursor al alcanzar el límite justo al final de la cola.
           if (isForward && !page.items.length && !page.nextCursor) {
             this.nextCursor.set('');
             return;
           }
-          if (queue !== this.queue()) this.clearFilters();
-          this.queue.set(queue);
           this.pageCursors.set(cursors);
           this.nextCursor.set(page.nextCursor ?? '');
           this.items.set(page.items);
@@ -353,7 +339,7 @@ export class TaxDocumentsPage {
       )
       .subscribe({
         next: () => {
-          this.loadPage('PENDING', ['']);
+          this.loadPage(['']);
           this.success.set('Boleta encolada para emisión ante el SII.');
         },
         error: () =>
@@ -373,7 +359,7 @@ export class TaxDocumentsPage {
       )
       .subscribe({
         next: (updated) => {
-          this.loadPage('RECORDED', ['']);
+          this.loadPage(['']);
           this.success.set(`Boleta folio ${updated.siiIssuance?.folio ?? ''} enviada al SII.`);
         },
         error: () =>
@@ -411,7 +397,7 @@ export class TaxDocumentsPage {
       )
       .subscribe({
         next: () => {
-          this.loadPage('PENDING', ['']);
+          this.loadPage(['']);
           this.success.set(
             'Se creó una nueva emisión con otro folio. El folio rechazado no será reutilizado.',
           );

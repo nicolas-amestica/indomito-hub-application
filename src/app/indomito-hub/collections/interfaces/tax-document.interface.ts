@@ -1,4 +1,4 @@
-export type TaxDocumentListStatus = 'PENDING' | 'RECORDED';
+export type TaxDocumentListStatus = 'ALL' | 'PENDING' | 'RECORDED';
 
 export type TaxDocumentStatus =
   | 'PENDING_MANUAL_ISSUE'
