@@ -22,22 +22,31 @@
             </p>
           </div>
           <div class="flex shrink-0 items-center gap-1">
-            <button
-              pButton
+            <p-button
               type="button"
               severity="secondary"
-              text
-              rounded
-              iconOnly
-              size="small"
-              aria-label="Actualizar cotizaciones"
-              class="cursor-pointer touch-manipulation"
-              [disabled]="loading()"
+              [text]="true"
+              [rounded]="true"
+              [iconOnly]="true"
+              pTooltip="Actualizar cotizaciones"
+              tooltipPosition="bottom"
+              tooltipEvent="both"
+              ariaLabel="Actualizar cotizaciones"
+              styleClass="min-h-11 min-w-11 cursor-pointer touch-manipulation"
               [loading]="loading()"
-              (click)="retryRequested.emit()"
+              [attr.aria-busy]="loading()"
+              (onClick)="retryRequested.emit()"
             >
-              <i class="icon-[tabler--refresh] size-4" aria-hidden="true"></i>
-            </button>
+              <ng-template #icon
+                ><i class="icon-[tabler--refresh] size-5" aria-hidden="true"></i
+              ></ng-template>
+              <ng-template #loadingicon
+                ><i
+                  class="icon-[tabler--loader-2] size-5 animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                ></i
+              ></ng-template>
+            </p-button>
             <button
               pButton
               type="button"
@@ -45,12 +54,14 @@
               text
               rounded
               iconOnly
-              size="small"
+              pTooltip="Cerrar"
+              tooltipPosition="bottom"
+              tooltipEvent="both"
               aria-label="Cerrar panel de cotizaciones"
-              class="cursor-pointer touch-manipulation"
+              class="min-h-11 min-w-11 cursor-pointer touch-manipulation"
               (click)="close()"
             >
-              <i class="icon-[tabler--x] size-4" aria-hidden="true"></i>
+              <i class="icon-[tabler--x] size-5" aria-hidden="true"></i>
             </button>
           </div>
         </div>
@@ -61,7 +72,6 @@
             aria-hidden="true"
           ></i>
           <input
-            #searchInput
             id="favorite-search"
             pInputText
             fluid
@@ -69,8 +79,8 @@
             name="favorite-search"
             autocomplete="off"
             class="h-9 rounded-lg! pl-9! text-sm!"
-            placeholder="Buscar por nombre de programa"
-            aria-label="Buscar cotización"
+            placeholder="Buscar cotización por nombre o correo"
+            aria-label="Buscar cotización por nombre o correo del creador"
             [value]="searchTerm()"
             (input)="updateSearch($event)"
           />
@@ -99,25 +109,23 @@
             class="rounded-xl border border-red-200/70 bg-red-50 p-4 text-red-950 dark:border-red-700/50 dark:bg-red-950/45 dark:text-red-100"
           >
             <p class="text-sm font-medium">No se pudieron cargar las cotizaciones.</p>
-            <button
-              pButton
+            <p-button
               type="button"
               severity="danger"
-              outlined
+              [outlined]="true"
               class="mt-3"
               [loading]="loading()"
-              (click)="retryRequested.emit()"
-            >
-              Reintentar
-            </button>
+              (onClick)="retryRequested.emit()"
+              label="Reintentar"
+            />
           </div>
         } @else {
           <ul class="grid gap-2 sm:grid-cols-2" aria-live="polite">
             @for (favorite of favorites(); track favorite.id) {
               <li
-                class="group flex min-w-0 flex-col items-stretch gap-1 rounded-xl border border-line/50 bg-surface px-3 py-2.5 transition-colors focus-within:border-brand-active hover:border-line/75 hover:bg-canvas dark:border-line/35 dark:hover:border-line/55 md:flex-row md:items-start md:gap-2"
+                class="group grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 rounded-xl border border-line/75 bg-surface px-3 py-2.5 transition-colors focus-within:border-brand-active hover:border-line/75 hover:bg-canvas dark:border-line/55 dark:hover:border-line/55"
               >
-                <div class="flex min-w-0 flex-1 items-start justify-between gap-3">
+                <div class="flex min-w-0 flex-wrap items-center gap-x-2">
                   <button
                     pButton
                     [unstyled]="true"
@@ -127,17 +135,10 @@
                     [attr.aria-label]="'Seleccionar ' + favorite.name"
                     (click)="favoriteSelected.emit(favorite)"
                   >
-                    <span class="block break-words text-xs font-semibold leading-5 text-ink">{{
-                      favorite.name
-                    }}</span>
                     <span
-                      class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10px] leading-4 text-muted"
+                      class="block break-words text-sm font-semibold uppercase leading-5 text-ink"
+                      >{{ favorite.name }}</span
                     >
-                      <span>{{ favorite.schedule.totalDays }} días</span>
-                      <span>{{ favorite.schedule.totalNights }} noches</span>
-                      <span>{{ favorite.schedule.totalPassengers }} pasajeros</span>
-                      <span>{{ favorite.schedule.freePassengers }} liberados</span>
-                    </span>
                   </button>
                   @if (selectedFavorite()?.id === favorite.id) {
                     <span
@@ -147,37 +148,89 @@
                     </span>
                   }
                 </div>
-                <div class="flex shrink-0 self-end md:items-center md:self-auto">
-                  <button
-                    pButton
+                <div class="flex shrink-0 justify-self-end">
+                  <p-button
                     type="button"
                     severity="secondary"
-                    text
-                    rounded
-                    iconOnly
-                    size="small"
-                    aria-label="Visualizar cotización"
-                    class="cursor-pointer touch-manipulation"
-                    [disabled]="busy()"
-                    (click)="favoritePreviewRequested.emit(favorite)"
+                    [text]="true"
+                    [rounded]="true"
+                    [iconOnly]="true"
+                    pTooltip="Ver detalle"
+                    tooltipPosition="bottom"
+                    tooltipEvent="both"
+                    ariaLabel="Visualizar cotización"
+                    styleClass="min-h-11 min-w-11 cursor-pointer touch-manipulation"
+                    [loading]="loadingDetailId() === favorite.id"
+                    [attr.aria-busy]="loadingDetailId() === favorite.id"
+                    (onClick)="favoritePreviewRequested.emit(favorite)"
                   >
-                    <i class="icon-[tabler--eye] size-3.5" aria-hidden="true"></i>
-                  </button>
-                  <button
-                    pButton
-                    type="button"
-                    severity="danger"
-                    text
-                    rounded
-                    iconOnly
-                    size="small"
-                    aria-label="Eliminar cotización"
-                    class="cursor-pointer touch-manipulation"
-                    [disabled]="busy()"
-                    (click)="deleteCandidate.set(favorite)"
+                    <ng-template #icon
+                      ><i class="icon-[tabler--eye] size-5" aria-hidden="true"></i
+                    ></ng-template>
+                    <ng-template #loadingicon
+                      ><i
+                        class="icon-[tabler--loader-2] size-5 animate-spin motion-reduce:animate-none"
+                        aria-hidden="true"
+                      ></i
+                    ></ng-template>
+                  </p-button>
+                  <span
+                    class="inline-flex"
+                    pTooltip="Solo el creador puede eliminar esta cotización"
+                    tooltipPosition="bottom"
+                    [tooltipDisabled]="!favorite.sharedOwnerId"
                   >
-                    <i class="icon-[tabler--trash] size-3.5" aria-hidden="true"></i>
-                  </button>
+                    <p-button
+                      type="button"
+                      severity="danger"
+                      [text]="true"
+                      [rounded]="true"
+                      [iconOnly]="true"
+                      pTooltip="Eliminar cotización"
+                      tooltipPosition="bottom"
+                      tooltipEvent="both"
+                      [tooltipDisabled]="!!favorite.sharedOwnerId"
+                      [class.pointer-events-none]="!!favorite.sharedOwnerId"
+                      ariaLabel="Eliminar cotización"
+                      styleClass="min-h-11 min-w-11 cursor-pointer touch-manipulation"
+                      [disabled]="busy() || !!favorite.sharedOwnerId"
+                      [loading]="deletingId() === favorite.id"
+                      [attr.aria-busy]="deletingId() === favorite.id"
+                      (onClick)="deleteCandidate.set(favorite)"
+                    >
+                      <ng-template #icon
+                        ><i class="icon-[tabler--trash] size-4" aria-hidden="true"></i
+                      ></ng-template>
+                      <ng-template #loadingicon
+                        ><i
+                          class="icon-[tabler--loader-2] size-4 animate-spin motion-reduce:animate-none"
+                          aria-hidden="true"
+                        ></i
+                      ></ng-template>
+                    </p-button>
+                  </span>
+                </div>
+                <div
+                  class="col-span-full flex min-w-0 flex-wrap items-end justify-between gap-x-2 gap-y-1"
+                >
+                  <div class="flex flex-wrap gap-x-2 gap-y-1 text-xs text-muted">
+                    <span
+                      >{{ favorite.schedule.totalDays }} días /
+                      {{ favorite.schedule.totalNights }} noches</span
+                    >
+                    <span>{{ favorite.schedule.totalPassengers }} pasajeros</span>
+                    <span>{{ favorite.schedule.freePassengers }} liberados</span>
+                  </div>
+                  @if (favorite.creatorEmail; as email) {
+                    <div class="ml-auto min-w-0 max-w-full text-right">
+                      <span class="text-xs text-muted">Creada por </span>
+                      <p-tag
+                        [value]="email"
+                        severity="info"
+                        class="max-w-full whitespace-normal break-all"
+                      />
+                    </div>
+                  }
                 </div>
               </li>
             } @empty {
@@ -192,7 +245,7 @@
                 } @else {
                   <p class="font-medium text-ink">No hay coincidencias.</p>
                   <p class="mt-1 text-sm leading-6 text-graphite">
-                    Prueba con otro nombre o limpia la búsqueda.
+                    Prueba con otro nombre o correo, o limpia la búsqueda.
                   </p>
                 }
               </li>
@@ -253,27 +306,24 @@
       severity="secondary"
       outlined
       [disabled]="busy()"
-      [loading]="busy()"
       (click)="saveDialogVisible.set(false)"
     >
       Cancelar
     </button>
-    <button
-      pButton
+    <p-button
       type="button"
       [disabled]="busy() || favoriteName.invalid"
       [loading]="busy()"
-      (click)="submitFavoriteName()"
-    >
-      Guardar
-    </button>
+      (onClick)="submitFavoriteName()"
+      label="Guardar"
+    />
   </ng-template>
 </p-dialog>
 
 @if (previewFavorite(); as favorite) {
   <p-dialog
     header="{{ favorite.name }}"
-    styleClass="w-[min(40rem,calc(100vw-2rem))]"
+    styleClass="w-[min(40rem,calc(100vw-2rem))] !border-line/75 dark:!border-line/55"
     [visible]="true"
     [modal]="true"
     [draggable]="false"
@@ -315,6 +365,26 @@
           servicios
         </dd>
       </div>
+      <div>
+        <dt class="text-muted">Total del programa</dt>
+        <dd class="font-medium text-ink">
+          {{
+            favorite.content.totals
+              ? '$' + (favorite.content.totals.totalCLP | clpAmount)
+              : 'Sin monto guardado'
+          }}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-muted">Total por persona</dt>
+        <dd class="font-medium text-ink">
+          {{
+            favorite.content.totals
+              ? '$' + (favorite.content.totals.totalPerPassengerCLP | clpAmount)
+              : 'Sin monto guardado'
+          }}
+        </dd>
+      </div>
       @if (favorite.content.rateOrigin; as origin) {
         <div class="sm:col-span-2">
           <dt class="text-muted">Origen de las tasas guardadas</dt>
@@ -352,21 +422,18 @@
         severity="secondary"
         outlined
         [disabled]="busy()"
-        [loading]="busy()"
         (click)="deleteCandidate.set(null)"
       >
         Cancelar
       </button>
-      <button
-        pButton
+      <p-button
         type="button"
         severity="danger"
         [loading]="busy()"
         [disabled]="busy()"
-        (click)="confirmDelete()"
-      >
-        Eliminar
-      </button>
+        (onClick)="confirmDelete()"
+        label="Eliminar"
+      />
     </ng-template>
   </p-dialog>
 }

@@ -17,7 +17,7 @@ import { ButtonDirective } from 'primeng/button';
 import { Panel } from 'primeng/panel';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { Tooltip } from 'primeng/tooltip';
-import { finalize } from 'rxjs';
+import { finalize, type Subscription } from 'rxjs';
 
 import { MotionPressDirective } from '../../../../shared/ui/motion-press.directive';
 import { NotificationService } from '../../../../core/notifications/notification.service';
@@ -100,6 +100,9 @@ export class ProgramFormPage {
   protected readonly previewBusy = signal(false);
   protected readonly favoritesOpen = signal(false);
   protected readonly favoriteSaveOpen = signal(false);
+  protected readonly deletingFavoriteId = signal<string | null>(null);
+  protected readonly loadingFavoriteDetailId = signal<string | null>(null);
+  private favoriteDetailRequest?: Subscription;
   protected readonly actionBusy = computed(
     () => this.previewBusy() || this.favoritesStore.mutating(),
   );
@@ -136,7 +139,7 @@ export class ProgramFormPage {
 
     const visible = !this.favoritesOpen();
     this.favoritesOpen.set(visible);
-    if (visible) this.favoritesStore.load('cotizacion');
+    if (visible) this.favoritesStore.load('cotizacion', true);
   }
 
   protected requestFavoriteSave(): void {
@@ -184,9 +187,14 @@ export class ProgramFormPage {
   }
 
   protected previewFavorite(summary: FavoriteSummary): void {
-    this.favoritesStore
-      .get(summary)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    this.favoriteDetailRequest?.unsubscribe();
+    this.loadingFavoriteDetailId.set(summary.id);
+    this.favoriteDetailRequest = this.favoritesStore
+      .read(summary)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loadingFavoriteDetailId.set(null)),
+      )
       .subscribe({
         next: (favorite) => this.favoritesStore.selectPreview(favorite),
         error: (error: unknown) => this.notifyUnexpectedFavoriteError(error),
@@ -196,9 +204,13 @@ export class ProgramFormPage {
   protected deleteFavorite(favorite: FavoriteSummary): void {
     if (this.favoritesStore.mutating()) return;
 
+    this.deletingFavoriteId.set(favorite.id);
     this.favoritesStore
       .delete(favorite)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.deletingFavoriteId.set(null)),
+      )
       .subscribe({
         next: () => this.notifications.success(APP_MESSAGES.programs.favoriteDeleted),
         error: (error: unknown) => this.notifyUnexpectedFavoriteError(error),

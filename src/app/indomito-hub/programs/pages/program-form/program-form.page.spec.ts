@@ -231,7 +231,7 @@ describe('ProgramFormPage', () => {
     await fixture.whenStable();
 
     expect(listFavorites).toHaveBeenCalledTimes(2);
-    expect(listFavorites).toHaveBeenNthCalledWith(1, 'cotizacion');
+    expect(listFavorites).toHaveBeenNthCalledWith(1, 'cotizacion', true);
   });
 
   it('mantiene cotizaciones guardadas como acción flotante accesible y responsive', async () => {

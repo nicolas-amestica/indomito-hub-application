@@ -1,6 +1,6 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { finalize, tap, type Observable } from 'rxjs';
+import { finalize, map, tap, type Observable } from 'rxjs';
 
 import type {
   Favorite,
@@ -37,13 +37,13 @@ export class FavoritesStore {
   );
 
   /** Recarga los favoritos cada vez que el panel se abre. */
-  load(scope: FavoriteScope): void {
+  load(scope: FavoriteScope, shared = false): void {
     if (this.loadingState()) return;
 
     this.loadingState.set(true);
     this.errorState.set(null);
-    this.service
-      .list(scope)
+    const request = shared ? this.service.list(scope, true) : this.service.list(scope);
+    request
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.loadingState.set(false)),
@@ -67,7 +67,16 @@ export class FavoritesStore {
   get(summary: FavoriteSummary): Observable<Favorite> {
     this.mutatingState.set(true);
     this.errorState.set(null);
-    return this.service.get(summary.id).pipe(finalize(() => this.mutatingState.set(false)));
+    return this.read(summary).pipe(finalize(() => this.mutatingState.set(false)));
+  }
+
+  /** Consulta el detalle sin bloquear las acciones de edición del formulario. */
+  read(summary: FavoriteSummary): Observable<Favorite> {
+    const ownerId = summary.sharedOwnerId;
+    const request = ownerId ? this.service.get(summary.id, ownerId) : this.service.get(summary.id);
+    return request.pipe(
+      map((favorite) => (ownerId ? { ...favorite, sharedOwnerId: ownerId } : favorite)),
+    );
   }
 
   /**
@@ -78,7 +87,9 @@ export class FavoritesStore {
     const request: FavoriteUpsertRequest = { name: name.trim(), content };
     const selected = this.selectedState();
     const operation =
-      selected !== null && normalizeFavoriteName(selected.name) === normalizeFavoriteName(name)
+      selected !== null &&
+      !selected.sharedOwnerId &&
+      normalizeFavoriteName(selected.name) === normalizeFavoriteName(name)
         ? this.service.update(selected.id, request)
         : this.service.create(request);
 
@@ -120,7 +131,11 @@ function filterFavorites(
 ): FavoriteSummary[] {
   const normalized = normalizeFavoriteName(searchTerm);
   if (normalized === '') return [...favorites];
-  return favorites.filter((favorite) => normalizeFavoriteName(favorite.name).includes(normalized));
+  return favorites.filter(
+    (favorite) =>
+      normalizeFavoriteName(favorite.name).includes(normalized) ||
+      normalizeFavoriteName(favorite.creatorEmail ?? '').includes(normalized),
+  );
 }
 
 function upsertFavorite(favorites: readonly FavoriteSummary[], saved: Favorite): FavoriteSummary[] {
@@ -128,5 +143,7 @@ function upsertFavorite(favorites: readonly FavoriteSummary[], saved: Favorite):
   const existingIndex = favorites.findIndex((favorite) => favorite.id === saved.id);
   if (existingIndex < 0) return [summary, ...favorites];
 
-  return favorites.map((favorite) => (favorite.id === saved.id ? summary : favorite));
+  return favorites.map((favorite) =>
+    favorite.id === saved.id ? { ...favorite, ...summary } : favorite,
+  );
 }

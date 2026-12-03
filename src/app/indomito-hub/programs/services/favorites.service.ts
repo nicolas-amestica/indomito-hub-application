@@ -18,17 +18,19 @@ export class FavoritesService {
   private readonly endpoint = `${environment.apiUrl}/cotizaciones`;
 
   /** Lista la colección del usuario autenticado para el scope indicado. */
-  list(scope: FavoriteScope): Observable<FavoriteSummary[]> {
-    const params = new HttpParams().set('scope', scope);
+  list(scope: FavoriteScope, shared = false): Observable<FavoriteSummary[]> {
+    const scopeParams = new HttpParams().set('scope', scope);
+    const params = shared ? scopeParams.set('view', 'shared') : scopeParams;
     return this.http
       .get<ApiSuccessEnvelope<FavoriteSummary[]>>(this.endpoint, { params })
       .pipe(map(({ data }) => data));
   }
 
   /** Obtiene el contenido completo de una cotización solo cuando se necesita. */
-  get(id: string): Observable<Favorite> {
+  get(id: string, sharedOwnerId?: string): Observable<Favorite> {
+    const params = sharedOwnerId ? new HttpParams().set('sharedOwnerId', sharedOwnerId) : undefined;
     return this.http
-      .get<ApiSuccessEnvelope<Favorite>>(`${this.endpoint}/${encodeURIComponent(id)}`)
+      .get<ApiSuccessEnvelope<Favorite>>(`${this.endpoint}/${encodeURIComponent(id)}`, { params })
       .pipe(map(({ data }) => data));
   }
 

@@ -45,7 +45,7 @@ describe('FavoritesStore', () => {
     const { store, service } = setup();
     service.list.mockReturnValue(response);
     const first = favorite('1', 'Brasil pedagógico');
-    const second = favorite('2', 'Argentina cultural');
+    const second = { ...favorite('2', 'Argentina cultural'), creatorEmail: 'Equipo@example.com' };
 
     store.load('cotizacion');
     expect(store.loading()).toBe(true);
@@ -56,6 +56,8 @@ describe('FavoritesStore', () => {
     expect(service.list).toHaveBeenCalledWith('cotizacion');
     expect(store.loading()).toBe(false);
     expect(store.visibleFavorites()).toEqual([first]);
+    store.searchTerm.set(' EQUIPO@ ');
+    expect(store.visibleFavorites()).toEqual([second]);
   });
 
   it('Feature: program-form, Property 27: Un nombre coincidente actualiza en vez de crear', () => {

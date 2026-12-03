@@ -23,6 +23,8 @@ export interface FavoriteSummary {
   id: string;
   name: string;
   scope: FavoriteScope;
+  creatorEmail?: string;
+  sharedOwnerId?: string;
   schedule: Pick<
     ProgramSchedule,
     'totalDays' | 'totalNights' | 'totalPassengers' | 'freePassengers'
@@ -33,6 +35,8 @@ export interface FavoriteSummary {
 
 /** Favorito completo obtenido bajo demanda. */
 export interface Favorite {
+  creatorEmail?: string;
+  sharedOwnerId?: string;
   id: string;
   name: string;
   scope: FavoriteScope;

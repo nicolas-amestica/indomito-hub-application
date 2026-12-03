@@ -1,16 +1,9 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  effect,
-  ElementRef,
-  input,
-  model,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, model, output, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ButtonDirective } from 'primeng/button';
+import { Tag } from 'primeng/tag';
+import { Tooltip } from 'primeng/tooltip';
+import { ClpAmountPipe } from '../../../../shared/formatting/clp-amount.pipe';
+import { Button, ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
 import { Drawer } from 'primeng/drawer';
 import { InputText } from 'primeng/inputtext';
@@ -23,7 +16,18 @@ import { trimmedRequiredValidator } from '../../validators/trimmed-required.vali
 /** Panel presentacional y reutilizable para explorar y operar favoritos de un scope. */
 @Component({
   selector: 'app-favorites-panel',
-  imports: [ButtonDirective, Dialog, Drawer, InputText, ProgressSpinner, ReactiveFormsModule],
+  imports: [
+    Tag,
+    Tooltip,
+    ClpAmountPipe,
+    Button,
+    ButtonDirective,
+    Dialog,
+    Drawer,
+    InputText,
+    ProgressSpinner,
+    ReactiveFormsModule,
+  ],
   templateUrl: './favorites-panel.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -34,6 +38,8 @@ export class FavoritesPanelComponent {
   readonly selectedFavorite = input<Favorite | null>(null);
   readonly previewFavorite = input<Favorite | null>(null);
   readonly loading = input(false);
+  readonly deletingId = input<string | null>(null);
+  readonly loadingDetailId = input<string | null>(null);
   readonly busy = input(false);
   readonly hasError = input(false);
   readonly searchTerm = input('');
@@ -49,21 +55,12 @@ export class FavoritesPanelComponent {
   readonly saveSubmitted = output<string>();
 
   protected readonly deleteCandidate = signal<FavoriteSummary | null>(null);
-  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
   readonly previewClosed = output<void>();
   protected readonly exchangeRateOriginLabel = exchangeRateOriginLabel;
   protected readonly favoriteName = new FormControl('', {
     nonNullable: true,
     validators: [Validators.required, trimmedRequiredValidator],
   });
-
-  constructor() {
-    effect(() => {
-      if (!this.visible()) return;
-      if (!globalThis.matchMedia?.('(min-width: 640px) and (pointer: fine)').matches) return;
-      setTimeout(() => this.searchInput()?.nativeElement.focus(), 100);
-    });
-  }
 
   protected close(): void {
     this.visible.set(false);

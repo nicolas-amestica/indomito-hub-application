@@ -102,13 +102,13 @@
         for="program-total-passengers"
         class="text-sm font-medium text-ink"
       >
-        Pasajeros <span class="text-red-600" aria-hidden="true">*</span>
+        Pasajeros totales <span class="text-red-600" aria-hidden="true">*</span>
       </label>
       <p-inputnumber
         inputId="program-total-passengers"
         fluid
         formControlName="totalPassengers"
-        placeholder="Cantidad de pasajeros"
+        placeholder="Cantidad de pasajeros totales"
         [min]="limits.totalPassengers.min"
         [max]="limits.totalPassengers.max"
         [step]="limits.totalPassengers.step"
