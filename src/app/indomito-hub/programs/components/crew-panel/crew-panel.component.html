@@ -68,6 +68,8 @@
             rounded
             iconOnly
             [disabled]="crews().length === 1"
+            pTooltip="Eliminar tripulante"
+            tooltipEvent="both"
             [attr.aria-label]="'Eliminar tripulante ' + (index + 1)"
             (click)="remove(index)"
           >

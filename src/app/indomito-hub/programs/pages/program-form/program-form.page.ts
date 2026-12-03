@@ -97,14 +97,17 @@ export class ProgramFormPage {
   protected readonly favoritesStore = inject(FavoritesStore);
   protected readonly favoritesAvailable = inject(FAVORITES_AVAILABLE);
   protected readonly previewOpen = signal(false);
-  protected readonly previewBusy = signal(false);
+  protected readonly importingExcel = signal(false);
+  protected readonly exportingExcel = signal(false);
+  protected readonly exportingPdf = signal(false);
+  protected readonly savingFavorite = signal(false);
   protected readonly favoritesOpen = signal(false);
   protected readonly favoriteSaveOpen = signal(false);
   protected readonly deletingFavoriteId = signal<string | null>(null);
   protected readonly loadingFavoriteDetailId = signal<string | null>(null);
   private favoriteDetailRequest?: Subscription;
   protected readonly actionBusy = computed(
-    () => this.previewBusy() || this.favoritesStore.mutating(),
+    () => this.importingExcel() || this.exportingExcel() || this.exportingPdf() || this.favoritesStore.mutating(),
   );
   protected readonly panelPt = {
     contentContainer: { class: 'min-w-0 max-w-full overflow-hidden' },
@@ -159,9 +162,13 @@ export class ProgramFormPage {
     const program = this.programFormStore.program();
     if (program === null || this.favoritesStore.mutating()) return;
 
+    this.savingFavorite.set(true);
     this.favoritesStore
       .save(name, favoriteContentFromProgram(program))
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.savingFavorite.set(false)),
+      )
       .subscribe({
         next: () => {
           this.favoriteSaveOpen.set(false);
@@ -221,8 +228,8 @@ export class ProgramFormPage {
     const file = input.files?.[0];
     input.value = '';
     const catalogs = this.catalogStore.catalogs();
-    if (!file || !catalogs || this.previewBusy()) return;
-    this.previewBusy.set(true);
+    if (!file || !catalogs || this.importingExcel()) return;
+    this.importingExcel.set(true);
     try {
       const content = await importProgramExcel(file, catalogs);
       this.programFormStore.patchFromExcel(content);
@@ -232,31 +239,31 @@ export class ProgramFormPage {
         'Revisa que el archivo sea un Excel exportado desde esta página y que su plan, temporada y destino estén disponibles.',
       );
     } finally {
-      this.previewBusy.set(false);
+      this.importingExcel.set(false);
     }
   }
 
   /** Exporta todas las filas calculadas, independientemente del filtro visible en el resumen. */
   protected async exportExcel(): Promise<void> {
-    if (this.previewBusy()) return;
+    if (this.exportingExcel()) return;
 
     const program = this.programFormStore.program();
     if (!program) return;
 
-    this.previewBusy.set(true);
+    this.exportingExcel.set(true);
     try {
       const layout = buildExcelLayout(program, this.programFormStore.rows(), new Date());
       await this.excelExporter.export(layout);
     } catch {
       this.notifications.error(APP_MESSAGES.programs.excelExportError);
     } finally {
-      this.previewBusy.set(false);
+      this.exportingExcel.set(false);
     }
   }
 
   /** Calcula los escenarios vigentes y descarga el presupuesto generado por el backend. */
   protected exportPdf(): void {
-    if (this.previewBusy()) return;
+    if (this.exportingPdf()) return;
 
     const destination = this.programFormStore.form.controls.generals.controls.destination.value;
     if (destination === null) {
@@ -285,12 +292,12 @@ export class ProgramFormPage {
       })),
     };
 
-    this.previewBusy.set(true);
+    this.exportingPdf.set(true);
     this.budgetPdf
       .generate(request)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.previewBusy.set(false)),
+        finalize(() => this.exportingPdf.set(false)),
       )
       .subscribe({
         next: (blob) => this.budgetPdf.download(blob, program.generals.name),

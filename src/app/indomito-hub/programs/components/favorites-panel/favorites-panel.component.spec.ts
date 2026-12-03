@@ -65,7 +65,7 @@ describe('FavoritesPanelComponent', () => {
     expect(host.textContent).toContain(item.name);
     expect(host.querySelector('p-tag.p-tag-info')?.textContent).toContain(item.creatorEmail);
     expect(host.querySelector<HTMLInputElement>('#favorite-search')?.placeholder).toBe(
-      'Buscar por nombre de cotización',
+      'Buscar cotización por nombre o correo',
     );
     expect(document.activeElement?.id).not.toBe('favorite-search');
     expect(host.textContent).toContain('7 días');

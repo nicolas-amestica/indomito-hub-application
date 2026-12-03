@@ -383,7 +383,7 @@ describe('ProgramFormPage', () => {
     await fixture.whenStable();
     const pageState = fixture.componentInstance as unknown as {
       previewOpen: WritableSignal<boolean>;
-      previewBusy: WritableSignal<boolean>;
+      exportingExcel: WritableSignal<boolean>;
     };
 
     fc.assert(
@@ -395,8 +395,8 @@ describe('ProgramFormPage', () => {
         if (closeDialog) {
           pageState.previewOpen.set(false);
         } else {
-          pageState.previewBusy.set(true);
-          pageState.previewBusy.set(false);
+          pageState.exportingExcel.set(true);
+          pageState.exportingExcel.set(false);
         }
 
         expect(store.form.getRawValue()).toEqual(before);
@@ -527,7 +527,7 @@ describe('ProgramFormPage', () => {
     expect(buttonNamed(host, 'Exportar presupuesto').disabled).toBe(false);
   });
 
-  it('conecta la exportación PDF de la previsualización y bloquea todas las exportaciones', async () => {
+  it('conecta la exportación PDF y bloquea solo su botón', async () => {
     exchangeResponse$ = of(freshSnapshot());
     const response = new Subject<Blob>();
     generateBudgetPdf.mockReturnValueOnce(response);
@@ -544,11 +544,10 @@ describe('ProgramFormPage', () => {
     await fixture.whenStable();
 
     expect(generateBudgetPdf).toHaveBeenCalledOnce();
-    expect(
-      [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button')]
-        .filter((button) => button.textContent?.includes('Exportar'))
-        .every((button) => button.disabled),
-    ).toBe(true);
+    const previewHost = fixture.debugElement.query(By.directive(PreviewDialogComponent)).nativeElement;
+    expect(buttonNamed(previewHost, 'Exportar presupuesto').disabled).toBe(true);
+    expect(buttonNamed(previewHost, 'Exportar a Excel').disabled).toBe(false);
+    expect(buttonNamed(previewHost, 'Guardar cotización').disabled).toBe(false);
 
     response.next(new Blob([], { type: 'application/pdf' }));
     response.complete();
@@ -599,7 +598,7 @@ describe('ProgramFormPage', () => {
     expect(notifySuccess).toHaveBeenCalledWith('La cotización se guardó correctamente.');
   });
 
-  it('deshabilita las acciones durante la exportación solicitada desde la previsualización', async () => {
+  it('bloquea solo Excel durante su exportación', async () => {
     exchangeResponse$ = of(freshSnapshot());
     let finishExport!: () => void;
     exportExcelFile.mockReturnValueOnce(
@@ -620,11 +619,10 @@ describe('ProgramFormPage', () => {
     fixture.detectChanges();
 
     expect(exportExcelFile).toHaveBeenCalledOnce();
-    expect(
-      [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button')]
-        .filter((button) => button.textContent?.includes('Exportar'))
-        .every((button) => button.disabled),
-    ).toBe(true);
+    const previewHost = fixture.debugElement.query(By.directive(PreviewDialogComponent)).nativeElement;
+    expect(buttonNamed(previewHost, 'Exportar a Excel').disabled).toBe(true);
+    expect(buttonNamed(previewHost, 'Exportar presupuesto').disabled).toBe(false);
+    expect(buttonNamed(previewHost, 'Guardar cotización').disabled).toBe(false);
 
     finishExport();
     await fixture.whenStable();

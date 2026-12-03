@@ -1,7 +1,9 @@
+import { DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core';
 import { ReactiveFormsModule, type AbstractControl } from '@angular/forms';
 import { ButtonDirective } from 'primeng/button';
 import { InputNumber } from 'primeng/inputnumber';
+import { Tooltip } from 'primeng/tooltip';
 import { Select } from 'primeng/select';
 import {
   AutoComplete,
@@ -12,6 +14,7 @@ import {
 import { CHARGE_TYPE_OPTIONS } from '../../constants/charge-types';
 import { CURRENCY_OPTIONS } from '../../constants/currency-options';
 import { FIELD_LIMITS } from '../../constants/field-limits';
+import { ChargeTypeLabelPipe } from '../../pipes/charge-type-label.pipe';
 import {
   addService as appendService,
   duplicateService as cloneService,
@@ -23,7 +26,16 @@ import type { ServiceCatalogItem } from '../../../../shared/service-catalog/inte
 /** Panel presentacional de la lista dinámica de servicios. */
 @Component({
   selector: 'app-services-panel',
-  imports: [AutoComplete, ButtonDirective, InputNumber, ReactiveFormsModule, Select],
+  imports: [
+    AutoComplete,
+    ButtonDirective,
+    ChargeTypeLabelPipe,
+    DecimalPipe,
+    InputNumber,
+    ReactiveFormsModule,
+    Select,
+    Tooltip,
+  ],
   templateUrl: './services-panel.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

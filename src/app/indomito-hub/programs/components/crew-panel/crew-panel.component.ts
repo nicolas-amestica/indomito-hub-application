@@ -3,6 +3,7 @@ import { ReactiveFormsModule, type AbstractControl } from '@angular/forms';
 import { ButtonDirective } from 'primeng/button';
 import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
+import { Tooltip } from 'primeng/tooltip';
 import { Select } from 'primeng/select';
 
 import { CURRENCY_OPTIONS } from '../../constants/currency-options';
@@ -13,7 +14,7 @@ import type { CrewArray, CrewRowGroup } from '../../types/program-form.types';
 /** Panel presentacional de la lista dinámica de tripulantes. */
 @Component({
   selector: 'app-crew-panel',
-  imports: [ButtonDirective, InputNumber, InputText, ReactiveFormsModule, Select],
+  imports: [ButtonDirective, InputNumber, InputText, ReactiveFormsModule, Select, Tooltip],
   templateUrl: './crew-panel.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

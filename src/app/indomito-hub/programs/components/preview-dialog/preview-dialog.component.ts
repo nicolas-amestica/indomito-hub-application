@@ -1,8 +1,7 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, input, model, output } from '@angular/core';
-import { ButtonDirective } from 'primeng/button';
+import { Button, ButtonDirective } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
-import { ProgressSpinner } from 'primeng/progressspinner';
 
 import { ClpAmountPipe } from '../../../../shared/formatting/clp-amount.pipe';
 import { CHARGE_TYPE_LABELS } from '../../constants/charge-types';
@@ -16,9 +15,9 @@ import { FallbackRatesNoticeComponent } from '../fallback-rates-notice/fallback-
   imports: [
     DatePipe,
     DecimalPipe,
+    Button,
     ButtonDirective,
     Dialog,
-    ProgressSpinner,
     ClpAmountPipe,
     FallbackRatesNoticeComponent,
   ],
@@ -30,7 +29,9 @@ export class PreviewDialogComponent {
   readonly program = input.required<Program>();
   readonly effectiveRates = input.required<EffectiveRates>();
   readonly fallbackDate = input<string | null>(null);
-  readonly busy = input(false);
+  readonly excelLoading = input(false);
+  readonly pdfLoading = input(false);
+  readonly saveLoading = input(false);
   readonly favoriteAvailable = input(true);
 
   readonly excelRequested = output<void>();

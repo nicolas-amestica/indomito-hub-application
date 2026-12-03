@@ -87,12 +87,12 @@ describe('PreviewDialogComponent', () => {
     }).compileComponents();
   });
 
-  function createPreview(options: { busy?: boolean; fallbackDate?: string | null } = {}) {
+  function createPreview(options: { pdfLoading?: boolean; fallbackDate?: string | null } = {}) {
     const fixture = TestBed.createComponent(PreviewDialogComponent);
     fixture.componentRef.setInput('program', PROGRAM);
     fixture.componentRef.setInput('effectiveRates', RATES);
     fixture.componentRef.setInput('fallbackDate', options.fallbackDate ?? null);
-    fixture.componentRef.setInput('busy', options.busy ?? false);
+    fixture.componentRef.setInput('pdfLoading', options.pdfLoading ?? false);
     fixture.componentRef.setInput('visible', true);
     return fixture;
   }
@@ -143,16 +143,18 @@ describe('PreviewDialogComponent', () => {
     expect(fixture.componentInstance.visible()).toBe(true);
   });
 
-  it('anuncia la carga y deshabilita todas las acciones mientras procesa', async () => {
-    const fixture = createPreview({ busy: true });
+  it('muestra la carga nativa solo en la acción en curso', async () => {
+    const fixture = createPreview({ pdfLoading: true });
     await fixture.whenStable();
     const host = fixture.nativeElement as HTMLElement;
+    const buttons = [...host.querySelectorAll<HTMLButtonElement>('button')];
+    const pdf = buttonNamed(buttons, 'Exportar presupuesto');
 
-    expect(host.querySelector('[aria-busy="true"]')).not.toBeNull();
-    expect(host.textContent).toContain('Procesando la solicitud…');
-    expect(
-      [...host.querySelectorAll<HTMLButtonElement>('button')].every((button) => button.disabled),
-    ).toBe(true);
+    expect(pdf.disabled).toBe(true);
+    expect(pdf.querySelector('.p-button-loading-icon')).not.toBeNull();
+    expect(buttonNamed(buttons, 'Exportar a Excel').disabled).toBe(false);
+    expect(buttonNamed(buttons, 'Guardar cotización').disabled).toBe(false);
+    expect(buttonNamed(buttons, 'Cerrar').disabled).toBe(false);
   });
 
   it('reutiliza el aviso cuando el snapshot es de respaldo', async () => {

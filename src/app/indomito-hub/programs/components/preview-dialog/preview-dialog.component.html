@@ -10,13 +10,11 @@
   [dismissableMask]="false"
   [focusOnShow]="true"
   [focusTrap]="true"
-  [closable]="!busy()"
-  [closeOnEscape]="!busy()"
   [blockScroll]="true"
   closeAriaLabel="Cerrar previsualización"
   (visibleChange)="visible.set($event)"
 >
-  <div class="max-h-[72vh] overflow-y-auto bg-canvas" [attr.aria-busy]="busy()">
+  <div class="max-h-[72vh] overflow-y-auto bg-canvas">
     <div class="flex flex-col gap-6 p-5 sm:p-6">
       <section
         aria-labelledby="preview-general-heading"
@@ -341,20 +339,6 @@
         </dl>
       </section>
 
-      @if (busy()) {
-        <div
-          role="status"
-          aria-live="polite"
-          class="flex items-center justify-center gap-3 rounded-xl border border-line/75 dark:border-line/55 bg-canvas px-4 py-3 text-sm font-medium text-graphite"
-        >
-          <p-progress-spinner
-            ariaLabel="Procesando acción"
-            strokeWidth="6"
-            [style]="{ width: '1.5rem', height: '1.5rem' }"
-          />
-          Procesando la solicitud…
-        </div>
-      }
     </div>
   </div>
 
@@ -366,48 +350,36 @@
         severity="secondary"
         outlined
         class="border-line/75! bg-surface! text-ink! enabled:hover:bg-canvas! dark:border-line/55!"
-        [disabled]="busy()"
-        [loading]="busy()"
         (click)="visible.set(false)"
       >
         Cerrar
       </button>
       <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <button
-          pButton
+        <p-button
           type="button"
-          class="border-line/75! bg-canvas! text-ink! enabled:hover:bg-surface! dark:border-line/55!"
+          styleClass="border-line/75! bg-canvas! text-ink! enabled:hover:bg-surface! dark:border-line/55!"
           severity="secondary"
-          [disabled]="busy()"
-          [loading]="busy()"
-          (click)="excelRequested.emit()"
-        >
-          Exportar a Excel
-        </button>
-        <button
-          pButton
+          label="Exportar a Excel"
+          [loading]="excelLoading()"
+          (onClick)="excelRequested.emit()"
+        />
+        <p-button
           type="button"
-          class="border-line/75! bg-canvas! text-ink! enabled:hover:bg-surface! dark:border-line/55!"
+          styleClass="border-line/75! bg-canvas! text-ink! enabled:hover:bg-surface! dark:border-line/55!"
           severity="secondary"
-          [disabled]="busy()"
-          [loading]="busy()"
-          (click)="pdfRequested.emit()"
-        >
-          Exportar presupuesto
-        </button>
-        <button
-          pButton
+          label="Exportar presupuesto"
+          [loading]="pdfLoading()"
+          (onClick)="pdfRequested.emit()"
+        />
+        <p-button
           type="button"
-          class="border-brand! bg-brand! text-night! enabled:hover:brightness-95"
-          [disabled]="busy() || !favoriteAvailable()"
-          [loading]="busy()"
-          [title]="
-            favoriteAvailable() ? 'Guardar cotización' : 'Guardado no disponible en este ambiente'
-          "
-          (click)="favoriteRequested.emit()"
-        >
-          Guardar cotización
-        </button>
+          styleClass="border-brand! bg-brand! text-night! enabled:hover:brightness-95"
+          label="Guardar cotización"
+          [disabled]="!favoriteAvailable()"
+          [loading]="saveLoading()"
+          [title]="favoriteAvailable() ? 'Guardar cotización' : 'Guardado no disponible en este ambiente'"
+          (onClick)="favoriteRequested.emit()"
+        />
       </div>
     </div>
   </ng-template>

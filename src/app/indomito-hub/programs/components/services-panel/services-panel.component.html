@@ -69,6 +69,8 @@
               rounded
               iconOnly
               [disabled]="services().length >= limits.maxServices"
+              pTooltip="Duplicar servicio"
+              tooltipEvent="both"
               [attr.aria-label]="'Duplicar servicio ' + (index + 1)"
               (click)="duplicate(index)"
             >
@@ -92,6 +94,8 @@
               rounded
               iconOnly
               [disabled]="services().length === 1"
+              pTooltip="Eliminar servicio"
+              tooltipEvent="both"
               [attr.aria-label]="'Eliminar servicio ' + (index + 1)"
               (click)="remove(index)"
             >
@@ -128,7 +132,18 @@
               [invalid]="row.controls.name.touched && row.controls.name.invalid"
               (completeMethod)="searchCatalog($event)"
               (onSelect)="selectCatalogItem(row, $event)"
-            />
+            >
+              <ng-template #item let-service>
+                <div class="flex w-full min-w-0 items-baseline justify-between gap-3">
+                  <span class="min-w-0 whitespace-normal wrap-break-word">
+                    {{ service.glosa }} - {{ service.chargeType | chargeTypeLabel }}
+                  </span>
+                  <span class="shrink-0 whitespace-nowrap text-right tabular-nums">
+                    {{ service.price | number: '1.0-2' }} {{ service.currency }}
+                  </span>
+                </div>
+              </ng-template>
+            </p-autocomplete>
             <p class="text-xs text-muted">Escribe al menos 2 letras para buscar en el catálogo.</p>
             @if (row.controls.name.touched && row.controls.name.invalid) {
               <p [id]="'service-' + index + '-name-error'" class="text-sm text-red-700">
