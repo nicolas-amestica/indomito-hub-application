@@ -352,29 +352,33 @@
         class="border-line/75! bg-surface! text-ink! enabled:hover:bg-canvas! dark:border-line/55!"
         (click)="visible.set(false)"
       >
+        <i class="icon-[tabler--x] size-4" aria-hidden="true"></i>
         Cerrar
       </button>
       <div class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <p-button
           type="button"
-          styleClass="border-line/75! bg-canvas! text-ink! enabled:hover:bg-surface! dark:border-line/55!"
+          styleClass="w-full sm:w-auto border-line/75! bg-canvas! text-ink! enabled:hover:bg-surface! dark:border-line/55!"
           severity="secondary"
           label="Exportar a Excel"
+          icon="icon-[tabler--file-type-xls] size-4"
           [loading]="excelLoading()"
           (onClick)="excelRequested.emit()"
         />
         <p-button
           type="button"
-          styleClass="border-line/75! bg-canvas! text-ink! enabled:hover:bg-surface! dark:border-line/55!"
+          styleClass="w-full sm:w-auto border-line/75! bg-canvas! text-ink! enabled:hover:bg-surface! dark:border-line/55!"
           severity="secondary"
           label="Exportar presupuesto"
+          icon="icon-[tabler--file-type-pdf] size-4"
           [loading]="pdfLoading()"
           (onClick)="pdfRequested.emit()"
         />
         <p-button
           type="button"
-          styleClass="border-brand! bg-brand! text-night! enabled:hover:brightness-95"
+          styleClass="w-full sm:w-auto border-brand! bg-brand! text-night! enabled:hover:brightness-95"
           label="Guardar cotización"
+          icon="icon-[tabler--device-floppy] size-4"
           [disabled]="!favoriteAvailable()"
           [loading]="saveLoading()"
           [title]="favoriteAvailable() ? 'Guardar cotización' : 'Guardado no disponible en este ambiente'"

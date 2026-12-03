@@ -60,28 +60,26 @@
             </div>
           </div>
           <div class="flex flex-col gap-2 sm:flex-row lg:justify-end">
-            <button
-              pButton
+            <p-button
               type="button"
               severity="secondary"
-              outlined
-              [disabled]="busy()"
+              [outlined]="true"
+              styleClass="w-full sm:w-auto"
+              label="Exportar presupuesto"
+              icon="icon-[tabler--file-type-pdf] size-4"
               [loading]="busy()"
-              (click)="pdfRequested.emit()"
-            >
-              Exportar presupuesto
-            </button>
-            <button
-              pButton
+              (onClick)="pdfRequested.emit()"
+            />
+            <p-button
               type="button"
               severity="secondary"
-              outlined
-              [disabled]="busy()"
+              [outlined]="true"
+              styleClass="w-full sm:w-auto"
+              label="Exportar a Excel"
+              icon="icon-[tabler--file-type-xls] size-4"
               [loading]="busy()"
-              (click)="excelRequested.emit()"
-            >
-              Exportar a Excel
-            </button>
+              (onClick)="excelRequested.emit()"
+            />
           </div>
         </div>
       </div>

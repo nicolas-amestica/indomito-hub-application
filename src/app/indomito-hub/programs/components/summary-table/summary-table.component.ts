@@ -13,7 +13,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { InputText } from 'primeng/inputtext';
-import { ButtonDirective } from 'primeng/button';
+import { Button } from 'primeng/button';
 import { ReorderableRow, ReorderableRowHandle, Table, type TableRowReorderEvent } from 'primeng/table';
 import { debounceTime, distinctUntilChanged } from 'rxjs';
 
@@ -39,7 +39,7 @@ export const SUMMARY_VIRTUAL_SCROLL_THRESHOLD = 50;
     NgTemplateOutlet,
     ReactiveFormsModule,
     InputText,
-    ButtonDirective,
+    Button,
     Table,
     ReorderableRow,
     ReorderableRowHandle,
