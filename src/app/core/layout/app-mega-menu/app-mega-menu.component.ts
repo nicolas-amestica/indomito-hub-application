@@ -3,11 +3,9 @@ import {
   Component,
   computed,
   effect,
-  ElementRef,
   input,
   model,
   signal,
-  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ButtonDirective } from 'primeng/button';
@@ -32,7 +30,6 @@ export class AppMegaMenuComponent {
   readonly visible = model(false);
   protected readonly searchQuery = signal('');
   protected readonly selectedCategory = signal('Todos');
-  private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   protected readonly categories = computed(() => [
     'Todos',
@@ -53,7 +50,6 @@ export class AppMegaMenuComponent {
       if (!this.visible()) return;
       this.searchQuery.set('');
       this.selectedCategory.set('Todos');
-      setTimeout(() => this.searchInput()?.nativeElement.focus(), 100);
     });
   }
 

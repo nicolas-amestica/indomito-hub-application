@@ -281,6 +281,22 @@ export class ProgramFormStore {
     this.servicesState.set(this.form.controls.services.getRawValue());
   }
 
+  /** Mueve el control existente para conservar su identidad y estado. */
+  reorderServices(fromKey: string, toKey: string): void {
+    if (this.searchTerm().trim() !== '') return;
+
+    const services = this.form.controls.services;
+    const from = services.controls.findIndex((row) => `service:${row.controls.id.value}` === fromKey);
+    const to = services.controls.findIndex((row) => `service:${row.controls.id.value}` === toKey);
+    if (from < 0 || to < 0 || from === to) return;
+
+    const service = services.at(from);
+    services.removeAt(from, { emitEvent: false });
+    services.insert(to, service);
+    services.markAsDirty();
+    this.dynamicRowsRevisionState.update((revision) => revision + 1);
+  }
+
   private replaceServicesWithDefaults(): void {
     const services = this.form.controls.services;
     services.clear({ emitEvent: false });

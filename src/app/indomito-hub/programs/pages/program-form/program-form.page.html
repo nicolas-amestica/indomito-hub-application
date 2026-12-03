@@ -317,6 +317,7 @@
                   [busy]="actionBusy()"
                   [embedded]="true"
                   (searchChanged)="programFormStore.searchTerm.set($event)"
+                  (serviceReordered)="programFormStore.reorderServices($event.fromKey, $event.toKey)"
                   (pdfRequested)="exportPdf()"
                   (excelRequested)="exportExcel()"
                 />

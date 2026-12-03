@@ -138,6 +138,23 @@ describe('SummaryTableComponent', () => {
     expect(excelRequested).toHaveBeenCalledOnce();
   });
 
+  it('solo emite movimientos entre servicios y conserva las filas de entrada', async () => {
+    const rows = [summaryRow(0, 'crew'), summaryRow(1), summaryRow(2)];
+    const fixture = createTable(rows);
+    const reordered = vi.fn();
+    fixture.componentInstance.serviceReordered.subscribe(reordered);
+    await fixture.whenStable();
+
+    const table = fixture.debugElement.query(By.directive(Table)).componentInstance as Table;
+    expect(fixture.nativeElement.querySelectorAll('[pReorderableRowHandle]').length).toBe(2);
+    table.onRowReorder.emit({ dragIndex: 1, dropIndex: 0 });
+    expect(reordered).not.toHaveBeenCalled();
+
+    table.onRowReorder.emit({ dragIndex: 1, dropIndex: 2 });
+    expect(reordered).toHaveBeenCalledWith({ fromKey: rows[1].key, toKey: rows[2].key });
+    expect(table.value).not.toBe(rows);
+  });
+
   it('activa el virtual scrolling a partir de cincuenta filas', async () => {
     const rows = Array.from({ length: SUMMARY_VIRTUAL_SCROLL_THRESHOLD }, (_, index) =>
       summaryRow(index),
