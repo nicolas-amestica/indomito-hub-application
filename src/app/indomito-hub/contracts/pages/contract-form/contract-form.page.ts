@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   inject,
   signal,
@@ -54,12 +55,17 @@ import { installmentMonthNumber } from '../../fn/installment-calendar';
 import { getInvalidContractFields } from '../../fn/get-invalid-contract-fields';
 import { reconcileFormArray } from '../../fn/reconcile-form-array';
 import { RequiredFieldMessageDirective } from '../../directives/required-field-message.directive';
-import { CONTRACT_SEX_OPTIONS } from '../../constants/contract-options';
+import {
+  CONTRACT_PAYMENT_MODE_OPTIONS,
+  CONTRACT_SEX_OPTIONS,
+} from '../../constants/contract-options';
+import { effectiveContractPaymentMode } from '../../fn/contract-payment-mode';
 import type {
   Contract,
   ContractContent,
   ContractFormConfiguration,
   ContractPDFAccess,
+  ContractPaymentMode,
   ContractProgramReference,
   ContractStatus,
   ContractSignatureStatus,
@@ -122,6 +128,9 @@ export class ContractFormPage {
   protected readonly programsLoading = signal(false);
   protected readonly configuration = signal<ContractFormConfiguration | null>(null);
   protected readonly sexOptions = CONTRACT_SEX_OPTIONS;
+  protected readonly paymentModeOptions = CONTRACT_PAYMENT_MODE_OPTIONS;
+  protected readonly paymentMode = signal<ContractPaymentMode>('INDIVIDUAL');
+  protected readonly isGroupPayment = computed(() => this.paymentMode() === 'GROUP');
   protected readonly minInstallmentStartDate = new Date(2000, 0, 1);
   protected readonly maxInstallmentStartDate = new Date(2200, 11, 31);
   protected readonly maxBirthDate = new Date();
@@ -150,6 +159,10 @@ export class ContractFormPage {
   }
 
   protected readonly form = this.fb.group({
+    paymentMode: this.fb.control<ContractPaymentMode>('INDIVIDUAL', {
+      nonNullable: true,
+      validators: Validators.required,
+    }),
     programId: ['', Validators.required],
     period: this.fb.control(new Date(new Date().getFullYear(), new Date().getMonth(), 1), {
       nonNullable: true,
@@ -260,6 +273,11 @@ export class ContractFormPage {
   }
   protected remove(array: FormArray, index: number): void {
     if (array.length > 1) array.removeAt(index);
+  }
+
+  protected selectPaymentMode(paymentMode: ContractPaymentMode): void {
+    this.paymentMode.set(paymentMode);
+    this.recalculatePayments();
   }
 
   protected selectBank(bankId: string | null): void {
@@ -694,7 +712,9 @@ export class ContractFormPage {
       this.locked() && (contract.content.payments.conditions.refundPolicyVersion ?? 0) < 2,
     );
     this.programReference.set(contract.programReference ?? null);
+    const paymentMode = effectiveContractPaymentMode(contract.content.paymentMode);
     this.form.patchValue({
+      paymentMode,
       programId: contract.programId ?? '',
       period: this.periodObject(contract.period),
       status: contract.status,
@@ -727,6 +747,7 @@ export class ContractFormPage {
         },
       },
     });
+    this.selectPaymentMode(paymentMode);
     this.form.controls.payments.controls.installments.controls.installmentStartDate.setValue(
       this.installmentDate(
         contract.content.payments.installments.startYear,
@@ -765,6 +786,7 @@ export class ContractFormPage {
     const { installmentStartDate: ___, ...installments } = paymentsWithInternalDate.installments;
     const payments = { ...paymentsWithInternalDate, installments };
     return {
+      paymentMode: raw.paymentMode,
       representatives: raw.representatives,
       institution: raw.institution,
       clientRepresentatives: raw.clientRepresentatives,

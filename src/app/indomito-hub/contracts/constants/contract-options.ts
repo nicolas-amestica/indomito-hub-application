@@ -1,4 +1,7 @@
-import type { ContractPassengerSex } from '../interfaces/contract.interface';
+import type {
+  ContractPassengerSex,
+  ContractPaymentMode,
+} from '../interfaces/contract.interface';
 
 export const CONTRACT_MONTHS = [
   'Enero',
@@ -18,4 +21,12 @@ export const CONTRACT_MONTHS = [
 export const CONTRACT_SEX_OPTIONS: Array<{ label: string; value: ContractPassengerSex }> = [
   { label: 'Femenino', value: 'FEMALE' },
   { label: 'Masculino', value: 'MALE' },
+];
+
+export const CONTRACT_PAYMENT_MODE_OPTIONS: Array<{
+  label: string;
+  value: ContractPaymentMode;
+}> = [
+  { label: 'Pago individual por pasajero', value: 'INDIVIDUAL' },
+  { label: 'Pago grupal del contrato', value: 'GROUP' },
 ];

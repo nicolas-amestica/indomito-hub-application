@@ -1,5 +1,6 @@
 export type ContractStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 export type ContractSignatureStatus = 'NOT_REQUIRED' | 'PENDING_SIGNED_UPLOAD' | 'SIGNED_UPLOADED';
+export type ContractPaymentMode = 'INDIVIDUAL' | 'GROUP';
 export interface ContractSignedDocument {
   id: string;
   contentType: 'application/pdf';
@@ -52,6 +53,7 @@ export interface ContractFormConfiguration {
   countries: ContractCountryOption[];
 }
 export interface ContractContent {
+  paymentMode?: ContractPaymentMode;
   representatives: ContractPerson[];
   institution: { name: string; address: string; course: string };
   clientRepresentatives: ContractPerson[];

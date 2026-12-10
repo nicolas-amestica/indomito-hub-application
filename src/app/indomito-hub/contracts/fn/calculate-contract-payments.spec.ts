@@ -33,6 +33,24 @@ describe('calculateContractPayments', () => {
     });
   });
 
+  it('calcula el total y saldo grupal desde pagantes, precio y abono', () => {
+    expect(
+      calculateContractPayments({
+        passengerCount: 30,
+        freePassengers: 2,
+        pricePerPerson: 100_000,
+        downPayment: 800_000,
+        installmentQuantity: 4,
+      }),
+    ).toEqual({
+      payingPassengers: 28,
+      totalGroup: 2_800_000,
+      groupBalance: 2_000_000,
+      groupInstallmentValue: 500_000,
+      individualInstallmentValue: 17_858,
+    });
+  });
+
   it('no produce saldos ni cuotas negativas', () => {
     expect(
       calculateContractPayments({

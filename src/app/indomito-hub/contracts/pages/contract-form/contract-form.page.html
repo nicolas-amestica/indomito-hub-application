@@ -262,9 +262,13 @@
               </ng-template>
               <ng-template #body let-document>
                 <tr>
-                  <td class="border-line/75! dark:border-line/55!">{{ document.uploadedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td class="border-line/75! dark:border-line/55!">
+                    {{ document.uploadedAt | date: 'dd/MM/yyyy HH:mm' }}
+                  </td>
                   <td class="border-line/75! dark:border-line/55!">{{ document.uploadedBy }}</td>
-                  <td class="border-line/75! dark:border-line/55!">{{ document.replacementReason || 'Primera carga' }}</td>
+                  <td class="border-line/75! dark:border-line/55!">
+                    {{ document.replacementReason || 'Primera carga' }}
+                  </td>
                   <td class="text-right border-line/75! dark:border-line/55!">
                     <button
                       pButton
@@ -284,7 +288,10 @@
               </ng-template>
               <ng-template #emptymessage>
                 <tr>
-                  <td colspan="4" class="border-line/75! dark:border-line/55! py-8 text-center text-sm text-muted">
+                  <td
+                    colspan="4"
+                    class="border-line/75! dark:border-line/55! py-8 text-center text-sm text-muted"
+                  >
                     Todavía no se ha publicado una copia firmada.
                   </td>
                 </tr>
@@ -312,7 +319,7 @@
   <form [formGroup]="form" class="space-y-6">
     <section class="app-panel p-6">
       <h2 class="mb-5 text-lg font-semibold">Control del contrato</h2>
-      <div class="grid gap-4 md:grid-cols-3">
+      <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <label class="flex flex-col gap-2"
           ><span>Período <span class="text-red-600" aria-hidden="true">*</span></span
           ><p-datepicker
@@ -343,6 +350,30 @@
             [loading]="programsLoading()"
             (onChange)="selectProgram($event.value)"
           />
+        </label>
+        <label class="flex flex-col gap-2">
+          <span id="payment-mode-label"
+            >Modalidad de pago <span class="text-red-600" aria-hidden="true">*</span></span
+          >
+          <p-select
+            [pt]="selectPt"
+            fluid
+            formControlName="paymentMode"
+            [options]="paymentModeOptions"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Seleccionar modalidad"
+            ariaLabelledBy="payment-mode-label"
+            [disabled]="status() === 'APPROVED'"
+            (onChange)="selectPaymentMode($event.value)"
+          />
+          <small class="text-muted">
+            @if (isGroupPayment()) {
+              Una sola cuenta y calendario de cuotas para todo el contrato.
+            } @else {
+              Cada pasajero mantiene su cobranza y cuota individual.
+            }
+          </small>
         </label>
         <div class="flex flex-col gap-2">
           <span>Estado del contrato</span>
@@ -504,13 +535,7 @@
     <section class="app-panel p-6">
       <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 class="text-lg font-semibold">Representantes de Giras Indómito</h2>
-        <button
-          pButton
-          type="button"
-          severity="secondary"
-          outlined
-          (click)="addRepresentative()"
-        >
+        <button pButton type="button" severity="secondary" outlined (click)="addRepresentative()">
           Agregar representante
         </button>
       </div>
@@ -604,13 +629,7 @@
         <h2 class="text-lg font-semibold">
           Servicios incluidos <span class="text-red-600" aria-hidden="true">*</span>
         </h2>
-        <button
-          pButton
-          type="button"
-          severity="secondary"
-          outlined
-          (click)="addService()"
-        >
+        <button pButton type="button" severity="secondary" outlined (click)="addService()">
           Agregar servicio
         </button>
       </div>
@@ -686,6 +705,7 @@
             mode="currency"
             currency="CLP"
             locale="es-CL"
+            [min]="0"
             fluid
           />
         </label>
@@ -766,7 +786,8 @@
         </label>
         <label class="flex flex-col gap-2"
           ><span
-            >Valor grupal (calculado) <span class="text-red-600" aria-hidden="true">*</span></span
+            >{{ isGroupPayment() ? 'Cuota grupal (calculada)' : 'Valor grupal (calculado)' }}
+            <span class="text-red-600" aria-hidden="true">*</span></span
           ><p-inputnumber
             formControlName="groupInstallmentValue"
             placeholder="Se calcula automáticamente"
@@ -776,22 +797,28 @@
             fluid
           />
         </label>
-        <label class="flex flex-col gap-2"
-          ><span
-            >Cuota mensual por pasajero pagante (calculada)
-            <span class="text-red-600" aria-hidden="true">*</span></span
-          ><p-inputnumber
-            formControlName="individualInstallmentValue"
-            placeholder="Se calcula automáticamente"
-            mode="currency"
-            currency="CLP"
-            locale="es-CL"
-            fluid
-          />
-        </label>
+        @if (!isGroupPayment()) {
+          <label class="flex flex-col gap-2"
+            ><span
+              >Cuota mensual por pasajero pagante (calculada)
+              <span class="text-red-600" aria-hidden="true">*</span></span
+            ><p-inputnumber
+              formControlName="individualInstallmentValue"
+              placeholder="Se calcula automáticamente"
+              mode="currency"
+              currency="CLP"
+              locale="es-CL"
+              fluid
+            />
+          </label>
+        }
         <label class="flex flex-col gap-2 md:col-span-2 lg:col-span-1">
           <span
-            >Inicio y vencimiento mensual de cuotas
+            >{{
+              isGroupPayment()
+                ? 'Fecha de inicio de cuotas grupales'
+                : 'Inicio y vencimiento mensual de cuotas'
+            }}
             <span class="text-red-600" aria-hidden="true">*</span></span
           >
           <p-datepicker
@@ -808,10 +835,16 @@
           />
         </label>
         <div class="md:col-span-2 lg:col-span-3">
-          <small id="installment-start-help"
-            >Esta es la fecha de la primera cuota. Las siguientes vencen el mismo día de cada mes.
-            Si un mes no tiene ese día, vence el último día del mes; después se mantiene el día
-            pactado.</small
+          <small id="installment-start-help">
+            @if (isGroupPayment()) {
+              Fecha de la primera cuota grupal. Las siguientes conservan el día pactado; si el mes
+              no lo contiene, vencen el último día disponible.
+            } @else {
+              Esta es la fecha de la primera cuota. Las siguientes vencen el mismo día de cada mes.
+              Si un mes no tiene ese día, vence el último día del mes; después se mantiene el día
+              pactado.
+            }
+          </small>
           >
           @if (
             form.controls.payments.controls.installments.touched &&
@@ -948,13 +981,7 @@
     <section class="app-panel p-6">
       <div class="mb-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 class="text-lg font-semibold">Nómina de pasajeros</h2>
-        <button
-          pButton
-          type="button"
-          severity="secondary"
-          outlined
-          (click)="addPassenger()"
-        >
+        <button pButton type="button" severity="secondary" outlined (click)="addPassenger()">
           Agregar pasajero
         </button>
       </div>
