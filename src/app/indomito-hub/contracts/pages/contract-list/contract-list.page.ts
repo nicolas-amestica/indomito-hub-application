@@ -1,11 +1,21 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import type { MenuItem } from 'primeng/api';
+import { Menu } from 'primeng/menu';
 import { Select } from 'primeng/select';
 import { ButtonDirective } from 'primeng/button';
 import { ColumnFilter, Table } from 'primeng/table';
+import { Tooltip } from 'primeng/tooltip';
 import { finalize } from 'rxjs';
 import type {
   ContractSignatureStatus,
@@ -18,7 +28,17 @@ import { NotificationService } from '../../../../core/notifications/notification
 
 @Component({
   selector: 'app-contract-list-page',
-  imports: [ButtonDirective, ColumnFilter, DatePipe, FormsModule, RouterLink, Select, Table],
+  imports: [
+    ButtonDirective,
+    ColumnFilter,
+    DatePipe,
+    FormsModule,
+    Menu,
+    RouterLink,
+    Select,
+    Table,
+    Tooltip,
+  ],
   templateUrl: './contract-list.page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -35,6 +55,30 @@ export class ContractListPage {
   protected readonly selectedYear = signal(this.currentYear);
   protected readonly contracts = signal<ContractSummary[]>([]);
   protected readonly loading = signal(false);
+  protected readonly pdfLoadingId = signal<string | null>(null);
+  protected readonly actionItems = computed<ReadonlyMap<string, MenuItem[]>>(() => {
+    const loadingId = this.pdfLoadingId();
+    return new Map(
+      this.contracts()
+        .filter((contract) => contract.status === 'APPROVED')
+        .map((contract) => [
+          contract.id,
+          [
+            {
+              label: loadingId === contract.id ? 'Abriendo PDF…' : 'Ver PDF aprobado',
+              icon: 'icon-[tabler--file-type-pdf] size-4',
+              disabled: loadingId !== null,
+              command: () => this.viewPdf(contract),
+            },
+            {
+              label: 'Ver anexos',
+              icon: 'icon-[tabler--files] size-4',
+              routerLink: ['/contratos', contract.id, 'anexos'],
+            },
+          ],
+        ]),
+    );
+  });
   protected readonly statusOptions: { label: string; value: ContractStatus }[] = [
     { label: 'Borrador', value: 'DRAFT' },
     { label: 'Pendiente de aprobación', value: 'PENDING_APPROVAL' },
@@ -81,6 +125,9 @@ export class ContractListPage {
       SIGNED_UPLOADED: 'Firmado cargado',
     }[status];
   }
+  protected shortContractId(contractId: string): string {
+    return `...${contractId.slice(-8)}`;
+  }
   protected async copyContractId(contractId: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(contractId);
@@ -90,12 +137,13 @@ export class ContractListPage {
     }
   }
   protected viewPdf(contract: ContractSummary): void {
-    this.loading.set(true);
+    if (this.pdfLoadingId() !== null) return;
+    this.pdfLoadingId.set(contract.id);
     this.api
       .getApprovedPdf(contract.id)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.loading.set(false)),
+        finalize(() => this.pdfLoadingId.set(null)),
       )
       .subscribe(({ url }) =>
         this.documentPreview.open({

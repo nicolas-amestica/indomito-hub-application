@@ -5,6 +5,7 @@ import {
   DestroyRef,
   inject,
   signal,
+  viewChild,
   viewChildren,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -16,7 +17,7 @@ import {
   FormGroup,
   Validators,
 } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
@@ -30,7 +31,10 @@ import {
   throwError,
   type Observable,
 } from 'rxjs';
+import type { MenuItem } from 'primeng/api';
 import { ButtonDirective } from 'primeng/button';
+import { Menu } from 'primeng/menu';
+import { Skeleton } from 'primeng/skeleton';
 import { DatePicker } from 'primeng/datepicker';
 import { FileUpload } from 'primeng/fileupload';
 import { InputNumber } from 'primeng/inputnumber';
@@ -77,10 +81,10 @@ import { DocumentPreviewService } from '../../../../shared/documents/services/do
 import { APP_MESSAGES } from '../../../../shared/constants/app-messages';
 import { sha256File } from '../../fn/sha256-file';
 
+type ContractBusyAction = 'save' | 'preview' | 'approve' | 'load' | `status:${ContractStatus}`;
 @Component({
   selector: 'app-contract-form-page',
   imports: [
-    RouterLink,
     DatePipe,
     ButtonDirective,
     Checkbox,
@@ -88,10 +92,12 @@ import { sha256File } from '../../fn/sha256-file';
     FileUpload,
     InputNumber,
     InputText,
+    Menu,
     FormsModule,
     ReactiveFormsModule,
     RequiredFieldMessageDirective,
     Select,
+    Skeleton,
     Table,
     Textarea,
   ],
@@ -110,7 +116,65 @@ export class ContractFormPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
   private readonly documentPreview = inject(DocumentPreviewService);
-  protected readonly busy = signal(false);
+  private readonly excelUpload = viewChild<FileUpload>('excelUpload');
+  /** Acciones de Excel agrupadas en un menú para no saturar la cabecera. */
+  protected readonly excelMenuItems = computed<MenuItem[]>(() => [
+    {
+      label: 'Descargar plantilla',
+      icon: 'icon-[tabler--download] size-4',
+      disabled: !this.configuration() || this.templateDownloading(),
+      command: () => void this.downloadTemplate(),
+    },
+    {
+      label: this.importing() ? 'Importando…' : 'Cargar Excel',
+      icon: 'icon-[tabler--upload] size-4',
+      disabled: this.locked() || this.importing(),
+      command: () => this.excelUpload()?.onBasicUploaderClick(),
+    },
+  ]);
+  /** Accesos de cobranza disponibles solo con el contrato aprobado. */
+  protected readonly collectionMenuItems = computed<MenuItem[]>(() => {
+    const id = this.contractId();
+    return [
+      {
+        label: 'Puesta en marcha',
+        icon: 'icon-[tabler--rocket] size-4',
+        routerLink: ['/contratos', id, 'puesta-en-marcha'],
+      },
+      {
+        label: 'Abono grupal',
+        icon: 'icon-[tabler--cash] size-4',
+        routerLink: ['/cobranza/giras', id, 'abono-grupal'],
+      },
+      {
+        label: 'Descuento grupal',
+        icon: 'icon-[tabler--discount-2] size-4',
+        routerLink: ['/cobranza/giras', id, 'descuento-grupal'],
+      },
+      {
+        label: 'Tesorería',
+        icon: 'icon-[tabler--building-bank] size-4',
+        routerLink: ['/cobranza/giras', id, 'tesoreria'],
+      },
+      {
+        label: 'Alertas de cobranza',
+        icon: 'icon-[tabler--bell] size-4',
+        routerLink: ['/cobranza/giras', id, 'alertas'],
+      },
+      {
+        label: 'Acceso portal',
+        icon: 'icon-[tabler--key] size-4',
+        routerLink: ['/cobranza/giras', id, 'acceso'],
+      },
+    ];
+  });
+  /** Acción en curso: solo el botón que la originó muestra `loading`; el resto solo se deshabilita. */
+  protected readonly busyAction = signal<ContractBusyAction | null>(null);
+  protected readonly busy = computed(() => this.busyAction() !== null);
+  /** Verdadero mientras se carga la configuración o el contrato, antes de mostrar acciones. */
+  protected readonly headerLoading = computed(
+    () => this.programsLoading() || this.busyAction() === 'load',
+  );
   protected readonly importing = signal(false);
   protected readonly templateDownloading = signal(false);
   protected readonly contractId = signal<string | null>(null);
@@ -402,7 +466,7 @@ export class ContractFormPage {
       return;
     }
     const content = this.content();
-    this.busy.set(true);
+    this.busyAction.set('save');
     const id = this.contractId();
     const request$ = id
       ? this.api.update(id, {
@@ -422,7 +486,7 @@ export class ContractFormPage {
     request$
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.busy.set(false)),
+        finalize(() => this.busyAction.set(null)),
       )
       .subscribe({
         next: (contract) => {
@@ -438,7 +502,7 @@ export class ContractFormPage {
       this.form.markAllAsTouched();
       return;
     }
-    this.busy.set(true);
+    this.busyAction.set(`status:${nextStatus}`);
     this.api
       .update(id, {
         programId: this.form.controls.programId.value || undefined,
@@ -450,7 +514,7 @@ export class ContractFormPage {
       })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.busy.set(false)),
+        finalize(() => this.busyAction.set(null)),
       )
       .subscribe({
         next: (contract) => {
@@ -615,11 +679,11 @@ export class ContractFormPage {
       this.status() === 'APPROVED' && id
         ? this.api.getApprovedPdf(id)
         : this.api.generatePdf(this.content(), true);
-    this.busy.set(true);
+    this.busyAction.set('preview');
     document$
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.busy.set(false)),
+        finalize(() => this.busyAction.set(null)),
       )
       .subscribe({
         next: (document: Blob | ContractPDFAccess) => {
@@ -661,7 +725,7 @@ export class ContractFormPage {
   private approve(): void {
     const id = this.contractId();
     if (!id || this.status() !== 'PENDING_APPROVAL' || this.busy()) return;
-    this.busy.set(true);
+    this.busyAction.set('approve');
     this.api
       .update(id, {
         programId: this.form.controls.programId.value || undefined,
@@ -673,7 +737,7 @@ export class ContractFormPage {
       })
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.busy.set(false)),
+        finalize(() => this.busyAction.set(null)),
       )
       .subscribe({
         next: (contract) => {
@@ -684,12 +748,12 @@ export class ContractFormPage {
   }
 
   private load(id: string): void {
-    this.busy.set(true);
+    this.busyAction.set('load');
     this.api
       .get(id)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
-        finalize(() => this.busy.set(false)),
+        finalize(() => this.busyAction.set(null)),
       )
       .subscribe({ next: (contract) => this.applyContract(contract) });
   }

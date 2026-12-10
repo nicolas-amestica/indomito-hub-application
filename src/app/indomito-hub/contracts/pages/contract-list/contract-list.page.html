@@ -32,7 +32,6 @@
                 {{ contract.institutionName || 'Sin institución' }}
               </h2>
               <p class="mt-1 text-sm text-muted">
-                {{ contract.planName || 'Sin nombre' }} ·
                 {{ contract.destination || 'Sin destino' }}
               </p>
             </div>
@@ -63,32 +62,46 @@
             </div>
           </dl>
           <div class="mt-4 flex flex-col gap-2">
+            <a
+              pButton
+              severity="secondary"
+              outlined
+              class="w-full"
+              [routerLink]="['/contratos', contract.id, 'editar']"
+            >
+              <span
+                [class]="
+                  contract.status === 'APPROVED'
+                    ? 'icon-[tabler--eye] size-4'
+                    : 'icon-[tabler--edit] size-4'
+                "
+                aria-hidden="true"
+              ></span>
+              {{ contract.status === 'APPROVED' ? 'Ver detalle' : 'Editar contrato' }}
+            </a>
             @if (contract.status === 'APPROVED') {
               <button
                 pButton
                 type="button"
-                severity="contrast"
+                severity="secondary"
                 outlined
-                [loading]="loading()"
-                (click)="viewPdf(contract)"
+                class="w-full"
+                aria-haspopup="true"
+                [attr.aria-label]="'Más acciones para ' + (contract.institutionName || contract.id)"
+                (click)="mobileActions.toggle($event)"
               >
-                <span class="icon-[tabler--file-type-pdf] size-4" aria-hidden="true"></span>
-                Ver PDF</button
-              ><a
-                pButton
-                severity="contrast"
-                outlined
-                [routerLink]="['/contratos', contract.id, 'anexos']"
-                >Anexos</a
-              >
+                <span class="icon-[tabler--dots-vertical] size-4" aria-hidden="true"></span>
+                <span>Más acciones</span>
+                <span class="icon-[tabler--chevron-down] size-4" aria-hidden="true"></span>
+              </button>
+              <p-menu
+                #mobileActions
+                [model]="actionItems().get(contract.id) ?? []"
+                [popup]="true"
+                appendTo="body"
+                styleClass="max-w-[calc(100vw-2rem)] border-line/75! dark:border-line/55!"
+              />
             }
-            <a
-              pButton
-              severity="contrast"
-              outlined
-              [routerLink]="['/contratos', contract.id, 'editar']"
-              >{{ contract.status === 'APPROVED' ? 'Ver detalle' : 'Editar' }}</a
-            >
           </div>
         </article>
       } @empty {
@@ -104,21 +117,15 @@
         [paginator]="contracts().length > 10"
         [rows]="10"
         [scrollable]="true"
-        [tableStyle]="{ 'min-width': '64rem' }"
+        [tableStyle]="{ 'min-width': '56rem' }"
         tableStyleClass="[&_th]:border-line/50! [&_td]:border-line/50! [&_th]:bg-canvas! [&_th]:text-ink! dark:[&_th]:border-line/35! dark:[&_td]:border-line/35! dark:[&_th]:bg-surface! [&_.p-datatable-column-filter-button]:text-muted! [&_.p-datatable-column-filter-button:hover]:bg-surface-200! [&_.p-datatable-column-filter-button:hover]:text-ink! dark:[&_.p-datatable-column-filter-button:hover]:bg-surface-800! [&_.p-datatable-column-filter-button:focus-visible]:outline-2! [&_.p-datatable-column-filter-button:focus-visible]:outline-offset-2! [&_.p-datatable-column-filter-button:focus-visible]:outline-brand-active!"
       >
         <ng-template #header
           ><tr>
             <th class="border-line/75! dark:border-line/55!">
               <div class="flex items-center justify-between gap-2">
-                <span>Contrato</span>
+                <span>ID contrato</span>
                 <p-column-filter field="id" type="text" display="menu" />
-              </div>
-            </th>
-            <th class="border-line/75! dark:border-line/55!">
-              <div class="flex items-center justify-between gap-2">
-                <span>Cotización</span>
-                <p-column-filter field="planName" type="text" display="menu" />
               </div>
             </th>
             <th class="border-line/75! dark:border-line/55!">
@@ -201,23 +208,30 @@
         <ng-template #body let-contract
           ><tr>
             <td class="border-line/75! dark:border-line/55!">
-              <button
-                pButton
-                type="button"
-                severity="secondary"
-                text
-                size="small"
-                class="p-1! text-ink! hover:bg-canvas! dark:hover:bg-surface-800!"
-                [title]="'Copiar ' + contract.id"
-                [attr.aria-label]="'Copiar código de contrato ' + contract.id"
-                (click)="copyContractId(contract.id)"
-              >
-                <span class="font-mono" translate="no">{{ contract.id }}</span>
-                <span class="icon-[tabler--copy] size-3 shrink-0" aria-hidden="true"></span>
-              </button>
-            </td>
-            <td class="font-semibold border-line/75! dark:border-line/55!">
-              {{ contract.planName || 'Sin nombre' }}
+              <div class="flex items-center gap-1.5 whitespace-nowrap">
+                <span
+                  class="font-mono text-sm"
+                  translate="no"
+                  tabindex="0"
+                  [pTooltip]="contract.id"
+                  tooltipPosition="top"
+                  [attr.aria-label]="'ID completo del contrato ' + contract.id"
+                  >{{ shortContractId(contract.id) }}</span
+                >
+                <button
+                  pButton
+                  type="button"
+                  severity="secondary"
+                  text
+                  size="small"
+                  class="p-1! text-muted! hover:bg-canvas! hover:text-ink! dark:hover:bg-surface-800!"
+                  [title]="'Copiar código completo ' + contract.id"
+                  [attr.aria-label]="'Copiar código completo del contrato ' + contract.id"
+                  (click)="copyContractId(contract.id)"
+                >
+                  <span class="icon-[tabler--copy] size-4" aria-hidden="true"></span>
+                </button>
+              </div>
             </td>
             <td class="border-line/75! dark:border-line/55!">
               {{ contract.institutionName || 'Sin institución' }}
@@ -253,45 +267,54 @@
               {{ contract.updatedAt | date: 'dd/MM/yyyy HH:mm' }}
             </td>
             <td class="border-line/75! dark:border-line/55!">
-              <div class="flex flex-wrap items-center justify-end gap-2">
+              <div class="flex flex-nowrap items-center justify-end gap-2">
+                <a
+                  pButton
+                  size="small"
+                  severity="secondary"
+                  outlined
+                  [routerLink]="['/contratos', contract.id, 'editar']"
+                >
+                  <span
+                    [class]="
+                      contract.status === 'APPROVED'
+                        ? 'icon-[tabler--eye] size-4'
+                        : 'icon-[tabler--edit] size-4'
+                    "
+                    aria-hidden="true"
+                  ></span>
+                  {{ contract.status === 'APPROVED' ? 'Detalle' : 'Editar' }}
+                </a>
                 @if (contract.status === 'APPROVED') {
                   <button
                     pButton
                     type="button"
                     size="small"
-                    severity="contrast"
+                    severity="secondary"
                     outlined
-                    [loading]="loading()"
-                    (click)="viewPdf(contract)"
+                    aria-haspopup="true"
+                    [attr.aria-label]="
+                      'Más acciones para ' + (contract.institutionName || contract.id)
+                    "
+                    (click)="tableActions.toggle($event)"
                   >
-                    <span class="icon-[tabler--file-type-pdf] size-4" aria-hidden="true"></span>
-                    Ver PDF
+                    <span class="icon-[tabler--dots-vertical] size-5" aria-hidden="true"></span>
                   </button>
-                  <a
-                    pButton
-                    size="small"
-                    severity="contrast"
-                    outlined
-                    [routerLink]="['/contratos', contract.id, 'anexos']"
-                    >Anexos</a
-                  >
+                  <p-menu
+                    #tableActions
+                    [model]="actionItems().get(contract.id) ?? []"
+                    [popup]="true"
+                    appendTo="body"
+                    styleClass="max-w-[calc(100vw-2rem)] border-line/75! dark:border-line/55!"
+                  />
                 }
-                <a
-                  pButton
-                  size="small"
-                  severity="contrast"
-                  outlined
-                  [routerLink]="['/contratos', contract.id, 'editar']"
-                  >{{ contract.status === 'APPROVED' ? 'Detalle' : 'Editar' }}</a
-                >
               </div>
-            </td>
-          </tr></ng-template
-        >
+            </td></tr
+        ></ng-template>
         <ng-template #emptymessage
           ><tr>
             <td
-              colspan="9"
+              colspan="8"
               class="border-line/75! dark:border-line/55! py-12 text-center text-sm text-muted"
             >
               No hay registros de contratos en el año seleccionado.

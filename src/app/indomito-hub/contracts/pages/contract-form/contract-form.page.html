@@ -8,100 +8,109 @@
         automáticamente hasta que el contrato sea aprobado.
       </p>
     </div>
-    <div class="flex flex-wrap gap-3">
-      @if (status() === 'APPROVED' && auth.canAccess('PAYMENT_SETUP')) {
-        <a
+    <div
+      class="grid w-full grid-cols-1 items-center gap-3 sm:flex sm:w-auto sm:flex-wrap sm:justify-end"
+    >
+      @if (headerLoading()) {
+        <span class="sr-only" role="status" aria-live="polite">Cargando acciones del contrato</span>
+        @if (status() === 'APPROVED' && auth.canAccess('PAYMENT_SETUP')) {
+          <div class="w-full sm:w-32 sm:flex-none">
+            <p-skeleton width="100%" height="2.5rem" borderRadius="0.5rem" />
+          </div>
+        }
+        <div class="w-full sm:w-24 sm:flex-none">
+          <p-skeleton width="100%" height="2.5rem" borderRadius="0.5rem" />
+        </div>
+        <div class="w-full sm:w-32 sm:flex-none">
+          <p-skeleton width="100%" height="2.5rem" borderRadius="0.5rem" />
+        </div>
+        <div class="w-full sm:w-40 sm:flex-none">
+          <p-skeleton width="100%" height="2.5rem" borderRadius="0.5rem" />
+        </div>
+      } @else {
+        @if (status() === 'APPROVED' && auth.canAccess('PAYMENT_SETUP')) {
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            outlined
+            aria-haspopup="true"
+            class="w-full sm:w-auto"
+            (click)="collectionMenu.toggle($event)"
+          >
+            <span class="icon-[tabler--wallet] size-4" aria-hidden="true"></span>
+            <span>Cobranza</span>
+            <span class="icon-[tabler--chevron-down] size-4" aria-hidden="true"></span>
+          </button>
+          <p-menu
+            #collectionMenu
+            [model]="collectionMenuItems()"
+            [popup]="true"
+            appendTo="body"
+            styleClass="max-w-[calc(100vw-2rem)] border-line/75! dark:border-line/55!"
+          />
+        }
+        <button
           pButton
+          type="button"
           severity="secondary"
           outlined
-          [routerLink]="['/contratos', contractId(), 'puesta-en-marcha']"
-          >Puesta en marcha de cobranza</a
+          aria-haspopup="true"
+          class="w-full sm:w-auto"
+          [class.col-span-2]="!(status() === 'APPROVED' && auth.canAccess('PAYMENT_SETUP'))"
+          (click)="excelMenu.toggle($event)"
         >
-        <a
+          <span class="icon-[tabler--file-spreadsheet] size-4" aria-hidden="true"></span>
+          <span>{{ importing() ? 'Importando…' : 'Excel' }}</span>
+          <span class="icon-[tabler--chevron-down] size-4" aria-hidden="true"></span>
+        </button>
+        <p-menu
+          #excelMenu
+          [model]="excelMenuItems()"
+          [popup]="true"
+          appendTo="body"
+          styleClass="max-w-[calc(100vw-2rem)] border-line/75! dark:border-line/55!"
+        />
+        <p-fileupload
+          #excelUpload
+          class="hidden"
+          mode="basic"
+          name="contractTemplate"
+          accept=".xlsx"
+          [auto]="true"
+          [customUpload]="true"
+          [disabled]="locked() || importing()"
+          (uploadHandler)="importExcel($event.files[0], excelUpload)"
+        />
+        <button
           pButton
+          type="button"
           severity="secondary"
           outlined
-          [routerLink]="['/cobranza/giras', contractId(), 'abono-grupal']"
-          >Registrar abono grupal</a
+          class="w-full sm:w-auto"
+          [disabled]="busy()"
+          [loading]="busyAction() === 'preview'"
+          (click)="preview()"
         >
-        <a
+          {{
+            status() === 'PENDING_APPROVAL'
+              ? 'Revisar y aprobar PDF'
+              : status() === 'APPROVED'
+                ? 'Ver contrato generado'
+                : 'Previsualizar'
+          }}
+        </button>
+        <button
           pButton
-          severity="secondary"
-          outlined
-          [routerLink]="['/cobranza/giras', contractId(), 'descuento-grupal']"
-          >Descuento grupal</a
+          type="button"
+          class="w-full sm:w-auto"
+          [loading]="busyAction() === 'save'"
+          [disabled]="locked() || busy()"
+          (click)="save()"
         >
-        <a
-          pButton
-          severity="secondary"
-          outlined
-          [routerLink]="['/cobranza/giras', contractId(), 'tesoreria']"
-          >Tesorería</a
-        >
-        <a
-          pButton
-          severity="secondary"
-          outlined
-          [routerLink]="['/cobranza/giras', contractId(), 'alertas']"
-          >Alertas de cobranza</a
-        >
-        <a
-          pButton
-          severity="secondary"
-          outlined
-          [routerLink]="['/cobranza/giras', contractId(), 'acceso']"
-          >Acceso portal</a
-        >
+          {{ busyAction() === 'save' ? 'Guardando…' : 'Guardar contrato' }}
+        </button>
       }
-      <button
-        pButton
-        type="button"
-        severity="secondary"
-        outlined
-        [disabled]="!configuration() || templateDownloading()"
-        [loading]="templateDownloading()"
-        (click)="downloadTemplate()"
-      >
-        Descargar plantilla Excel
-      </button>
-      <p-fileupload
-        #excelUpload
-        mode="basic"
-        name="contractTemplate"
-        accept=".xlsx"
-        chooseIcon="icon-[tabler--upload] size-4"
-        [chooseLabel]="importing() ? 'Importando…' : 'Cargar Excel'"
-        [auto]="true"
-        [customUpload]="true"
-        [disabled]="locked() || importing()"
-        (uploadHandler)="importExcel($event.files[0], excelUpload)"
-      />
-      <button
-        pButton
-        type="button"
-        severity="secondary"
-        outlined
-        [disabled]="busy()"
-        [loading]="busy()"
-        (click)="preview()"
-      >
-        {{
-          status() === 'PENDING_APPROVAL'
-            ? 'Revisar y aprobar PDF'
-            : status() === 'APPROVED'
-              ? 'Ver contrato generado'
-              : 'Previsualizar'
-        }}
-      </button>
-      <button
-        pButton
-        type="button"
-        [loading]="busy()"
-        [disabled]="locked() || busy()"
-        (click)="save()"
-      >
-        {{ busy() ? 'Guardando…' : 'Guardar contrato' }}
-      </button>
     </div>
   </header>
 
@@ -320,9 +329,10 @@
     <section class="app-panel p-6">
       <h2 class="mb-5 text-lg font-semibold">Control del contrato</h2>
       <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <label class="flex flex-col gap-2"
+        <label class="flex min-w-0 flex-col gap-2"
           ><span>Período <span class="text-red-600" aria-hidden="true">*</span></span
           ><p-datepicker
+            class="w-full min-w-0"
             fluid
             [pt]="datePickerPt"
             formControlName="period"
@@ -334,9 +344,10 @@
             placeholder="Seleccionar período"
           />
         </label>
-        <label class="flex flex-col gap-2"
+        <label class="flex min-w-0 flex-col gap-2"
           ><span>Cotización guardada <span class="text-red-600" aria-hidden="true">*</span></span>
           <p-select
+            class="w-full min-w-0"
             [pt]="selectPt"
             fluid
             formControlName="programId"
@@ -351,11 +362,12 @@
             (onChange)="selectProgram($event.value)"
           />
         </label>
-        <label class="flex flex-col gap-2">
+        <label class="flex min-w-0 flex-col gap-2">
           <span id="payment-mode-label"
             >Modalidad de pago <span class="text-red-600" aria-hidden="true">*</span></span
           >
           <p-select
+            class="w-full min-w-0"
             [pt]="selectPt"
             fluid
             formControlName="paymentMode"
@@ -364,7 +376,6 @@
             optionValue="value"
             placeholder="Seleccionar modalidad"
             ariaLabelledBy="payment-mode-label"
-            [disabled]="status() === 'APPROVED'"
             (onChange)="selectPaymentMode($event.value)"
           />
           <small class="text-muted">
@@ -375,10 +386,12 @@
             }
           </small>
         </label>
-        <div class="flex flex-col gap-2">
+        <div class="flex min-w-0 flex-col gap-2">
           <span>Estado del contrato</span>
-          <div class="flex min-h-10 flex-wrap items-center gap-2">
-            <span class="rounded-full bg-surface-100 px-3 py-1.5 text-sm font-semibold text-ink">
+          <div class="flex min-h-10 w-full min-w-0 flex-wrap items-center gap-2">
+            <span
+              class="max-w-full break-words rounded-full bg-surface-100 px-3 py-1.5 text-sm font-semibold text-ink"
+            >
               {{ statusLabel() }}
             </span>
             @if (contractId() && status() === 'DRAFT') {
@@ -386,8 +399,9 @@
                 pButton
                 type="button"
                 size="small"
+                class="max-w-full"
                 [disabled]="busy()"
-                [loading]="busy()"
+                [loading]="busyAction() === 'status:PENDING_APPROVAL'"
                 (click)="changeStatus('PENDING_APPROVAL')"
               >
                 Enviar a aprobación
@@ -400,8 +414,9 @@
                 size="small"
                 severity="danger"
                 outlined
+                class="max-w-full"
                 [disabled]="busy()"
-                [loading]="busy()"
+                [loading]="busyAction() === 'status:REJECTED'"
                 (click)="changeStatus('REJECTED')"
               >
                 Rechazar
@@ -412,8 +427,9 @@
                 pButton
                 type="button"
                 size="small"
+                class="max-w-full"
                 [disabled]="busy()"
-                [loading]="busy()"
+                [loading]="busyAction() === 'status:DRAFT'"
                 (click)="changeStatus('DRAFT')"
               >
                 Corregir como borrador
@@ -426,8 +442,9 @@
                 size="small"
                 severity="secondary"
                 text
+                class="max-w-full"
                 [disabled]="busy()"
-                [loading]="busy()"
+                [loading]="busyAction() === 'status:CANCELLED'"
                 (click)="changeStatus('CANCELLED')"
               >
                 Cancelar contrato
@@ -1013,8 +1030,8 @@
           </ng-template>
           <ng-template #body let-group let-i="rowIndex">
             <tr [formGroupName]="i">
-              <td class="text-center font-medium">{{ i + 1 }}</td>
-              <td>
+              <td class="text-center font-medium dark:border-line/25!">{{ i + 1 }}</td>
+              <td class="dark:border-line/25!">
                 <input
                   pInputText
                   class="w-full"
@@ -1023,7 +1040,7 @@
                   placeholder="Nombres"
                 />
               </td>
-              <td>
+              <td class="dark:border-line/25!">
                 <input
                   pInputText
                   class="w-full"
@@ -1032,7 +1049,7 @@
                   placeholder="Apellidos"
                 />
               </td>
-              <td>
+              <td class="dark:border-line/25!">
                 <input
                   pInputText
                   class="w-full"
@@ -1041,7 +1058,7 @@
                   placeholder="12.345.678-5"
                 />
               </td>
-              <td>
+              <td class="dark:border-line/25!">
                 <p-datepicker
                   fluid
                   [pt]="datePickerPt"
@@ -1055,7 +1072,7 @@
                   placeholder="Seleccionar"
                 />
               </td>
-              <td>
+              <td class="dark:border-line/25!">
                 <p-select
                   [pt]="selectPt"
                   fluid
@@ -1071,7 +1088,7 @@
                   [attr.aria-label]="'Nacionalidad del pasajero ' + (i + 1)"
                 />
               </td>
-              <td>
+              <td class="dark:border-line/25!">
                 <p-select
                   [pt]="selectPt"
                   fluid
@@ -1084,7 +1101,7 @@
                   [attr.aria-label]="'Sexo del pasajero ' + (i + 1)"
                 />
               </td>
-              <td class="text-right">
+              <td class="text-right dark:border-line/25!">
                 <button
                   pButton
                   type="button"

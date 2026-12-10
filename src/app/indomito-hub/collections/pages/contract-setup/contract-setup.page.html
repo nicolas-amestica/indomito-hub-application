@@ -14,7 +14,71 @@
     <a pButton severity="secondary" outlined routerLink="/contratos">Volver a contratos</a>
   </header>
   @if (loading()) {
-    <p role="status">Cargando las condiciones aprobadas…</p>
+    <span class="sr-only" role="status" aria-live="polite">Cargando puesta en marcha</span>
+    <section
+      class="app-panel space-y-5 p-5 sm:p-6"
+      aria-hidden="true"
+      data-testid="setup-terms-skeleton"
+    >
+      <p-skeleton width="min(100%, 24rem)" height="1.75rem" borderRadius="0.5rem" />
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+          <div class="space-y-2">
+            <p-skeleton width="7.5rem" height="0.875rem" borderRadius="0.375rem" />
+            <p-skeleton width="10rem" height="1rem" borderRadius="0.375rem" />
+          </div>
+        }
+      </div>
+      <p-skeleton width="100%" height="4.5rem" borderRadius="0.75rem" />
+      <p-skeleton width="13rem" height="1rem" borderRadius="0.375rem" />
+      <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+          <p-skeleton width="9rem" height="0.875rem" borderRadius="0.375rem" />
+        }
+      </div>
+    </section>
+    <section
+      class="app-panel min-w-0 space-y-4 p-5 sm:p-6"
+      aria-hidden="true"
+      data-testid="setup-roster-skeleton"
+    >
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p-skeleton width="12rem" height="1.75rem" borderRadius="0.5rem" />
+        <p-skeleton width="8rem" height="0.875rem" borderRadius="0.375rem" />
+      </div>
+      <div class="space-y-2">
+        <p-skeleton width="100%" height="0.875rem" borderRadius="0.375rem" />
+        <p-skeleton width="min(100%, 34rem)" height="0.875rem" borderRadius="0.375rem" />
+      </div>
+      <div class="min-w-0 overflow-hidden rounded-lg border border-line/75 dark:border-line/55">
+        <div
+          class="grid min-w-128 grid-cols-[7rem_1fr_12rem] gap-4 border-b border-line/75 px-3 py-3 dark:border-line/25"
+        >
+          <p-skeleton width="4.5rem" height="0.875rem" borderRadius="0.375rem" />
+          <p-skeleton width="6rem" height="0.875rem" borderRadius="0.375rem" />
+          <p-skeleton width="8rem" height="0.875rem" borderRadius="0.375rem" />
+        </div>
+        @for (row of [1, 2, 3, 4]; track row) {
+          <div
+            class="grid min-w-128 grid-cols-[7rem_1fr_12rem] items-center gap-4 border-b border-line/75 px-3 py-3 last:border-b-0 dark:border-line/25"
+          >
+            <p-skeleton width="1.25rem" height="1.25rem" borderRadius="0.25rem" />
+            <p-skeleton width="min(100%, 14rem)" height="0.875rem" borderRadius="0.375rem" />
+            <p-skeleton width="8rem" height="0.875rem" borderRadius="0.375rem" />
+          </div>
+        }
+      </div>
+      <div class="flex items-start gap-3">
+        <p-skeleton width="1.25rem" height="1.25rem" borderRadius="0.25rem" />
+        <div class="flex-1 space-y-2">
+          <p-skeleton width="100%" height="0.875rem" borderRadius="0.375rem" />
+          <p-skeleton width="min(100%, 32rem)" height="0.875rem" borderRadius="0.375rem" />
+        </div>
+      </div>
+      <div class="w-full sm:w-60">
+        <p-skeleton width="100%" height="2.5rem" borderRadius="0.5rem" />
+      </div>
+    </section>
   }
   @if (failed()) {
     <p-message severity="error"
@@ -112,7 +176,7 @@
         >
         <ng-template #body let-member>
           <tr>
-            <td>
+            <td class="dark:border-line/25!">
               <p-checkbox
                 [binary]="true"
                 [ngModel]="selected().includes(member.id)"
@@ -124,10 +188,10 @@
                 "
               />
             </td>
-            <td>{{ member.name }}</td>
-            <td>{{ member.dni }}</td>
+            <td class="dark:border-line/25!">{{ member.name }}</td>
+            <td class="dark:border-line/25!">{{ member.dni }}</td>
             @if (confirmed()) {
-              <td>
+              <td class="dark:border-line/25!">
                 <a
                   pButton
                   severity="secondary"

@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { MessageModule } from 'primeng/message';
+import { Skeleton } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { ClpAmountPipe } from '../../../../shared/formatting/clp-amount.pipe';
 import type { CollectionSetup } from '../../interfaces/collection-setup.interface';
@@ -26,6 +27,7 @@ import { CollectionApi } from '../../services/collection-api';
     ButtonModule,
     CheckboxModule,
     MessageModule,
+    Skeleton,
     TableModule,
     ClpAmountPipe,
   ],
