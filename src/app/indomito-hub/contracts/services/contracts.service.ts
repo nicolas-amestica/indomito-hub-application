@@ -52,8 +52,16 @@ export class ContractsService {
       .put<ApiSuccessEnvelope<Contract>>(`${this.endpoint}/${encodeURIComponent(id)}`, request)
       .pipe(map(({ data }) => data));
   }
-  generatePdf(content: ContractContent, preview = true): Observable<Blob> {
-    return this.http.post(`${this.endpoint}:pdf`, { content, preview }, { responseType: 'blob' });
+  generatePdf(
+    content: ContractContent,
+    preview = true,
+    template?: { templateId?: string; templateRevisionId?: string },
+  ): Observable<Blob> {
+    return this.http.post(
+      `${this.endpoint}:pdf`,
+      { content, preview, ...template },
+      { responseType: 'blob' },
+    );
   }
   getApprovedPdf(id: string): Observable<ContractPDFAccess> {
     return this.http

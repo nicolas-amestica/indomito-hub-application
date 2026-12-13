@@ -178,6 +178,8 @@ export class ContractFormPage {
   protected readonly importing = signal(false);
   protected readonly templateDownloading = signal(false);
   protected readonly contractId = signal<string | null>(null);
+  protected readonly templateId = signal<string | null>(null);
+  protected readonly templateRevisionId = signal<string | null>(null);
   protected readonly version = signal(0);
   protected readonly status = signal<ContractStatus>('DRAFT');
   protected readonly locked = signal(false);
@@ -678,7 +680,10 @@ export class ContractFormPage {
     const document$: Observable<Blob | ContractPDFAccess> =
       this.status() === 'APPROVED' && id
         ? this.api.getApprovedPdf(id)
-        : this.api.generatePdf(this.content(), true);
+        : this.api.generatePdf(this.content(), true, {
+            templateId: this.templateId() ?? undefined,
+            templateRevisionId: this.templateRevisionId() ?? undefined,
+          });
     this.busyAction.set('preview');
     document$
       .pipe(
@@ -759,6 +764,8 @@ export class ContractFormPage {
   }
   private applyContract(contract: Contract): void {
     this.contractId.set(contract.id);
+    this.templateId.set(contract.templateId ?? null);
+    this.templateRevisionId.set(contract.templateRevisionId ?? null);
     this.version.set(contract.version);
     this.status.set(contract.status);
     this.locked.set(contract.status === 'APPROVED' || contract.status === 'CANCELLED');

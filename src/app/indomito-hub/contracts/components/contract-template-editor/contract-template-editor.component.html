@@ -1,0 +1,185 @@
+<section class="grid gap-4" [attr.aria-label]="paymentMode() === 'GROUP' ? 'Plantilla grupal' : 'Plantilla individual'">
+  <div class="flex flex-col gap-3 rounded-xl border border-line/75 bg-surface p-4 dark:border-line/55 sm:flex-row sm:items-end sm:justify-between">
+    <div class="min-w-0 flex-1">
+      <label class="mb-1.5 block text-sm font-semibold text-ink" [for]="'revision-' + paymentMode()">Revisión</label>
+      <p-select
+        [inputId]="'revision-' + paymentMode()"
+        [options]="revisionOptions()"
+        [ngModel]="selectedRevisionId()"
+        (ngModelChange)="selectRevision($event)"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Sin revisiones"
+        class="w-full sm:max-w-md"
+        [disabled]="loading() || revisionOptions().length === 0"
+      />
+    </div>
+    @if (canCreate()) {
+      <button pButton type="button" severity="secondary" outlined (click)="newDraft()" [disabled]="busy()">
+        <span class="icon-[tabler--file-plus] size-4" aria-hidden="true"></span>
+        Nuevo borrador
+      </button>
+    }
+  </div>
+
+  @if (error()) {
+    <div role="alert" aria-live="assertive" class="rounded-lg border border-red-500 bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950 dark:text-red-100">{{ error() }}</div>
+  }
+  @if (notice()) {
+    <div role="status" aria-live="polite" class="rounded-lg border border-green-600 bg-green-50 p-3 text-sm text-green-800 dark:bg-green-950 dark:text-green-100">{{ notice() }}</div>
+  }
+
+  @if (selectedRevision(); as revision) {
+    <div class="grid gap-3 rounded-xl border border-line/75 bg-canvas p-4 text-sm dark:border-line/55 sm:grid-cols-2 lg:grid-cols-4">
+      <div><span class="block text-xs text-muted">Estado</span><p-tag [value]="revision.status === 'APPROVED' ? 'Publicada' : 'Borrador'" [severity]="revision.status === 'APPROVED' ? 'success' : 'warn'" /></div>
+      <div><span class="block text-xs text-muted">Revisión</span><strong class="text-ink">{{ revision.version }}</strong></div>
+      <div><span class="block text-xs text-muted">Creada por</span><strong class="break-all text-ink">{{ revision.createdBy }}</strong><span class="block text-xs text-muted">{{ revision.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span></div>
+      <div><span class="block text-xs text-muted">Publicación</span><strong class="break-all text-ink">{{ revision.approvedBy || 'Pendiente' }}</strong>@if (revision.approvedAt) {<span class="block text-xs text-muted">{{ revision.approvedAt | date: 'dd/MM/yyyy HH:mm' }}</span>}</div>
+    </div>
+  }
+
+  <p class="text-sm text-muted">El documento admite texto plano y variables. Los párrafos y saltos de línea se conservan; el HTML no es compatible con el generador PDF actual.</p>
+
+  @if (clauses().length > 0) {
+    <p-panel header="Comparecencia">
+      <div class="grid gap-4">
+        <div class="grid gap-1.5">
+          <label class="text-sm font-semibold text-ink" [for]="'preamble-' + paymentMode()">Texto inicial del contrato</label>
+          <textarea
+            #preambleArea
+            pTextarea
+            [id]="'preamble-' + paymentMode()"
+            rows="5"
+            class="w-full resize-y whitespace-pre-wrap"
+            [value]="preamble()"
+            (input)="preamble.set($any($event.target).value)"
+            [disabled]="!editable()"
+            [attr.aria-describedby]="'preamble-help-' + paymentMode()"
+          ></textarea>
+          <small [id]="'preamble-help-' + paymentMode()" class="text-muted">Identifica al Operador, a los representantes del cliente y a la institución. Si lo dejas vacío se usa el texto estándar del sistema.</small>
+        </div>
+        <div class="min-w-0">
+          <label class="mb-1.5 block text-sm font-semibold text-ink" [for]="'preamble-variable-' + paymentMode()">Insertar variable en el cursor</label>
+          <p-select
+            [inputId]="'preamble-variable-' + paymentMode()"
+            [options]="variableOptions()"
+            [group]="true"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Selecciona una variable"
+            class="w-full sm:max-w-lg"
+            [filter]="true"
+            [disabled]="!editable()"
+            (onChange)="insertPreambleVariable($event.value, preambleArea)"
+          />
+        </div>
+      </div>
+    </p-panel>
+  }
+  @for (clause of clauses(); track clause.id; let index = $index) {
+    <p-panel [header]="'Cláusula ' + clause.order">
+      <div class="grid gap-4">
+        <label class="grid gap-1.5 text-sm font-semibold text-ink">
+          Título
+          <input class="w-full rounded-lg border border-control-border bg-surface px-3 py-2.5 font-normal text-ink focus:outline-2 focus:outline-offset-2 focus:outline-graphite" [value]="clause.title" (input)="updateClause(index, 'title', $any($event.target).value)" [disabled]="!editable()" />
+        </label>
+        <div class="grid gap-1.5">
+          <label class="text-sm font-semibold text-ink" [for]="'clause-content-' + paymentMode() + '-' + index">Contenido</label>
+          <textarea
+            #contentArea
+            pTextarea
+            [id]="'clause-content-' + paymentMode() + '-' + index"
+            rows="7"
+            class="w-full resize-y whitespace-pre-wrap"
+            [value]="clause.content"
+            (input)="updateClause(index, 'content', $any($event.target).value)"
+            [disabled]="!editable()"
+            [attr.aria-describedby]="'clause-help-' + paymentMode() + '-' + index"
+          ></textarea>
+          <small [id]="'clause-help-' + paymentMode() + '-' + index" class="text-muted">Texto plano. Se preservan los saltos de línea.</small>
+        </div>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div class="min-w-0 flex-1">
+            <label class="mb-1.5 block text-sm font-semibold text-ink" [for]="'variable-' + paymentMode() + '-' + index">Insertar variable en el cursor</label>
+            <p-select
+              [inputId]="'variable-' + paymentMode() + '-' + index"
+              [options]="variableOptions()"
+              [group]="true"
+              [filter]="true"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Selecciona una variable"
+              class="w-full sm:max-w-lg"
+              [disabled]="!editable()"
+              (onChange)="insertVariable(index, $event.value, contentArea)"
+            />
+          </div>
+          @if (editable()) {
+            <button pButton type="button" severity="danger" text (click)="removeClause(index)" aria-label="Eliminar cláusula">
+              <span class="icon-[tabler--trash] size-4" aria-hidden="true"></span>
+              Eliminar
+            </button>
+          }
+        </div>
+      </div>
+    </p-panel>
+  } @empty {
+    @if (!loading()) {
+      <div class="grid justify-items-center gap-3 rounded-xl border border-dashed border-line p-8 text-center text-sm text-muted">
+        <p>No hay plantilla para esta modalidad.</p>
+        @if (revisions().length === 0 && canCreate()) {
+          <button pButton type="button" (click)="loadCurrentContent()" [loading]="busy()">
+            <span class="icon-[tabler--file-import] size-4" aria-hidden="true"></span>
+            Cargar contenido vigente del contrato
+          </button>
+          <small>Copia el texto actual de ambas modalidades. No reemplaza plantillas ya existentes.</small>
+        }
+      </div>
+    }
+  }
+
+  @if (editable()) {
+    <button pButton type="button" severity="secondary" outlined class="justify-self-start" (click)="addClause()">
+      <span class="icon-[tabler--plus] size-4" aria-hidden="true"></span>
+      Agregar cláusula
+    </button>
+  }
+
+  @if (canPreview() && selectedRevision()) {
+    <div class="grid gap-3 rounded-xl border border-line/75 bg-surface p-4 dark:border-line/55 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+      <div class="grid gap-1.5">
+        <label class="text-sm font-semibold text-ink" [for]="'preview-contract-' + paymentMode()">Contrato para vista previa</label>
+        <input
+          pInputText
+          [id]="'preview-contract-' + paymentMode()"
+          class="w-full"
+          placeholder="Código de un contrato existente"
+          [ngModel]="previewContractId()"
+          (ngModelChange)="previewContractId.set($event)"
+          [disabled]="previewing()"
+          [attr.aria-describedby]="'preview-contract-help-' + paymentMode()"
+        />
+        <small [id]="'preview-contract-help-' + paymentMode()" class="text-muted">La vista previa usa los datos contractuales reales de este contrato. No publica ni modifica la revisión.</small>
+      </div>
+      <button pButton type="button" severity="secondary" outlined (click)="preview()" [loading]="previewing()" [disabled]="busy()">
+        <span class="icon-[tabler--file-type-pdf] size-4" aria-hidden="true"></span>
+        Vista previa PDF
+      </button>
+    </div>
+  }
+
+  <div class="flex flex-col gap-3 rounded-xl bg-night p-4 sm:flex-row sm:justify-end">
+    @if (canDelete() && selectedRevision()?.status === 'DRAFT') {
+      <button pButton type="button" severity="danger" outlined (click)="deleteDraft()" [disabled]="busy()">Eliminar borrador</button>
+    }
+    @if (canCreate() && selectedRevision()?.status === 'DRAFT') {
+      <button pButton type="button" severity="secondary" outlined (click)="publish()" [disabled]="busy() || previewing()">Publicar</button>
+    }
+    @if (canUpdate() && editable()) {
+      <button pButton type="button" (click)="save()" [loading]="busy()">
+        <span class="icon-[tabler--device-floppy] size-4" aria-hidden="true"></span>
+        Guardar borrador
+      </button>
+    }
+  </div>
+</section>

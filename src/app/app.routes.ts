@@ -67,6 +67,13 @@ export const routes: Routes = [
           import('./indomito-hub/programs/programs.routes').then((m) => m.PROGRAMS_ROUTES),
       },
       {
+        path: 'gestion-contrato',
+        loadChildren: () =>
+          import('./indomito-hub/contracts/contract-management.routes').then(
+            (module) => module.CONTRACT_MANAGEMENT_ROUTES,
+          ),
+      },
+      {
         path: 'contratos',
         loadChildren: () =>
           import('./indomito-hub/contracts/contracts.routes').then((m) => m.CONTRACTS_ROUTES),

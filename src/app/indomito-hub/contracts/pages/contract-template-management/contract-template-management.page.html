@@ -1,0 +1,24 @@
+<a href="#contract-template-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-night">Saltar al contenido</a>
+<main id="contract-template-content" class="mx-auto grid w-full max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:px-8">
+  <app-page-header
+    eyebrow="Contratos"
+    title="Gestión de contrato"
+    description="Administra las cláusulas y revisiones usadas para generar contratos individuales y grupales."
+  />
+
+  <p-tabs value="individual" scrollable>
+    <p-tablist aria-label="Modalidad de contrato">
+      <p-tab value="individual">Contrato individual</p-tab>
+      <p-tab value="group">Contrato grupal</p-tab>
+    </p-tablist>
+    <p-tabpanels>
+      <p-tabpanel value="individual">
+        <app-contract-template-editor paymentMode="INDIVIDUAL" [reloadKey]="reloadKey()" (migrated)="reloadKey.update((key) => key + 1)" />
+      </p-tabpanel>
+      <p-tabpanel value="group">
+        <app-contract-template-editor paymentMode="GROUP" [reloadKey]="reloadKey()" (migrated)="reloadKey.update((key) => key + 1)" />
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+</main>
+<p-confirmdialog [style]="{ width: 'min(92vw, 32rem)' }" />

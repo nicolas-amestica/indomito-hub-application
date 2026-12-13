@@ -109,6 +109,8 @@ export interface ContractContent {
 }
 export interface Contract {
   id: string;
+  templateId?: string;
+  templateRevisionId?: string;
   programId?: string;
   programReference?: ContractProgramReference;
   period: string;
@@ -198,6 +200,8 @@ export interface ContractCreateRequest {
   programId?: string;
   programReference?: ContractProgramReference;
   period?: string;
+  templateId?: string;
+  templateRevisionId?: string;
   content: ContractContent;
 }
 export interface ContractUpdateRequest {
