@@ -3,6 +3,8 @@ export interface CollectionSetup {
   status: 'NOT_STARTED' | 'PREPARING' | 'ACTIVE';
   freeParticipantIds: string[];
   contractId: string;
+  /** Modalidad del contrato; `MANUAL` no tiene portal ni código de acceso. */
+  paymentMode?: 'INDIVIDUAL' | 'GROUP' | 'MANUAL';
   contractVersion: number;
   tripName: string;
   departureDate: string;

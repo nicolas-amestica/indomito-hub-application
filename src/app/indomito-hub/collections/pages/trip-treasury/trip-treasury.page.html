@@ -75,6 +75,16 @@
           <dt>Salidas</dt>
           <dd>{{ view.period.outflows | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</dd>
         </div>
+        @if ((view.period.cashInflows ?? 0) > 0 || (view.period.cashOutflows ?? 0) > 0) {
+          <div>
+            <dt>Efectivo recibido</dt>
+            <dd>{{ view.period.cashInflows ?? 0 | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</dd>
+          </div>
+          <div>
+            <dt>Reversas de efectivo (anulaciones)</dt>
+            <dd>{{ view.period.cashOutflows ?? 0 | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</dd>
+          </div>
+        }
         <div>
           <dt>Saldo final</dt>
           <dd class="font-semibold">

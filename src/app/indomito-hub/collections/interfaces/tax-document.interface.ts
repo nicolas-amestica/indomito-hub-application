@@ -8,7 +8,8 @@ export type TaxDocumentStatus =
   | 'SUBMITTED'
   | 'ACCEPTED'
   | 'ACCEPTED_WITH_REPAIRS'
-  | 'REJECTED';
+  | 'REJECTED'
+  | 'CANCELLED';
 
 export interface TaxDocumentItem {
   description: string;
@@ -41,6 +42,9 @@ export interface TaxDocumentRequest {
   documentSubtype: 'BOLETA_VENTA_ELECTRONICA';
   issuanceMode: 'MANUAL_SII' | 'SII_DIRECT';
   status: TaxDocumentStatus;
+  /** Presente solo en solicitudes originadas por pago en efectivo. */
+  paymentMethod?: 'CASH';
+  cancelledReason?: string;
   manualIssuance?: ManualTaxIssuance;
   siiIssuance?: { folio: number; trackId?: string; submittedAt?: string; processedAt?: string; status?: string; detail?: string; documentKey?: string };
   items?: TaxDocumentItem[];

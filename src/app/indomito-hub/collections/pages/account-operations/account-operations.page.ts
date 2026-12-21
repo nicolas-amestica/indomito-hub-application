@@ -10,6 +10,7 @@ import { CurrencyPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { HttpErrorResponse } from '@angular/common/http';
 import { catchError, EMPTY, switchMap, tap } from 'rxjs';
 import { ButtonDirective } from 'primeng/button';
 import { Panel } from 'primeng/panel';
@@ -24,11 +25,19 @@ import { CollectionAccounts } from '../../services/collection-accounts';
 import { CollectionTreasury } from '../../services/collection-treasury';
 import { PaymentReceipts } from '../../../../shared/payment-receipts/components/payment-receipts';
 import { ACCOUNT_OPERATIONS } from '../../constants/account-operations';
+import { ManualCashPanelComponent } from '../../components/manual-cash-panel/manual-cash-panel.component';
+import { cashOperationErrorMessage } from '../../fn/cash-operation-error';
 import type {
   AccountOperation,
   AccountOperationRequest,
+  CashRecordOperation,
+  CashRecordRequest,
   CollectionAccount,
 } from '../../interfaces/collection-account.interface';
+import type {
+  ManualCashDepositDraft,
+  ManualCashPaymentDraft,
+} from '../../interfaces/manual-cash.interface';
 import type { AccountAttemptSummary } from '../../interfaces/attempt-reconciliation.interface';
 import { newUlid } from '../../../../shared/fn/new-ulid';
 import { DateOnlyPickerComponent } from '../../../../shared/date-only/date-only-picker.component';
@@ -37,6 +46,7 @@ import { DateOnlyPickerComponent } from '../../../../shared/date-only/date-only-
   selector: 'app-account-operations',
   imports: [
     PaymentReceipts,
+    ManualCashPanelComponent,
     CurrencyPipe,
     RouterLink,
     ReactiveFormsModule,
@@ -61,6 +71,8 @@ export class AccountOperationsPage {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private pending: AccountOperationRequest | null = null;
+  /** Registro de efectivo sin confirmar; se reintenta con el mismo `commandId`. */
+  private pendingCash: CashRecordRequest | null = null;
   protected readonly account = signal<CollectionAccount | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -68,7 +80,19 @@ export class AccountOperationsPage {
   protected readonly attempts = signal<AccountAttemptSummary[]>([]);
   protected readonly attemptsCursor = signal('');
   protected readonly attemptsLoaded = signal(false);
-  protected readonly options = ACCOUNT_OPERATIONS;
+  protected readonly cashPendingOperation = signal<CashRecordOperation | null>(null);
+  protected readonly cashBusy = signal(false);
+  protected readonly cashError = signal('');
+  protected readonly cashSuccess = signal(false);
+  protected readonly isManual = computed(() => this.account()?.paymentMode === 'MANUAL');
+  /** Cuentas de pago manual no admiten las operaciones bancarias (el backend responde 409). */
+  protected readonly options = computed(() =>
+    this.isManual()
+      ? ACCOUNT_OPERATIONS.filter(
+          ({ value }) => value !== 'MANUAL_INSTALLMENT' && value !== 'RECORD_DEPOSIT',
+        )
+      : ACCOUNT_OPERATIONS,
+  );
   protected readonly form = new FormGroup({
     operation: new FormControl<AccountOperation>('MANUAL_INSTALLMENT', { nonNullable: true }),
     reason: new FormControl('', {
@@ -119,6 +143,10 @@ export class AccountOperationsPage {
           this.busy.set(true);
           this.error.set('');
           this.pending = null;
+          this.pendingCash = null;
+          this.cashPendingOperation.set(null);
+          this.cashError.set('');
+          this.cashSuccess.set(false);
           this.attempts.set([]);
           this.attemptsCursor.set('');
           this.attemptsLoaded.set(false);
@@ -138,6 +166,7 @@ export class AccountOperationsPage {
       )
       .subscribe((account) => {
         this.account.set(account);
+        this.applyManualDefault(account);
         this.busy.set(false);
         const command = this.route.snapshot.queryParamMap.get('operacion');
         if (command) this.recover(command, account.id);
@@ -198,6 +227,7 @@ export class AccountOperationsPage {
           this.account.set(updated);
           this.pending = null;
           this.form.reset();
+          this.applyManualDefault(updated);
           this.form.enable();
           this.busy.set(false);
           this.success.set(true);
@@ -216,6 +246,96 @@ export class AccountOperationsPage {
         },
       });
   }
+  /** Evita que una cuenta manual quede con una operación bancaria seleccionada. */
+  private applyManualDefault(account: CollectionAccount): void {
+    if (account.paymentMode !== 'MANUAL') return;
+    const current = this.form.controls.operation.value;
+    if (current === 'MANUAL_INSTALLMENT' || current === 'RECORD_DEPOSIT') {
+      this.form.controls.operation.setValue('DISCOUNT');
+    }
+  }
+
+  protected recordCashInstallment(draft: ManualCashPaymentDraft): void {
+    this.submitCash('RECORD_CASH_INSTALLMENT', draft, 0);
+  }
+
+  protected recordCashDeposit(draft: ManualCashDepositDraft): void {
+    this.submitCash('RECORD_CASH_DEPOSIT', draft, draft.amount);
+  }
+
+  /** Recarga la cuenta tras una anulación o ante un conflicto de versión. */
+  protected reloadAccount(): void {
+    const account = this.account();
+    if (!account || this.busy()) return;
+    this.busy.set(true);
+    this.api
+      .get(account.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.account.set(updated);
+          this.cashError.set('');
+          this.busy.set(false);
+        },
+        error: () => {
+          this.busy.set(false);
+          this.error.set('No se pudo recargar la cuenta.');
+        },
+      });
+  }
+
+  private submitCash(
+    operation: CashRecordOperation,
+    draft: ManualCashPaymentDraft,
+    amount: number,
+  ): void {
+    const account = this.account();
+    if (!account || this.cashBusy()) return;
+    this.cashError.set('');
+    this.cashSuccess.set(false);
+    if (!this.pendingCash || this.pendingCash.operation !== operation) {
+      this.pendingCash = {
+        commandId: newUlid(),
+        version: account.version,
+        operation,
+        reason: draft.reason,
+        amount,
+        effectiveDate: draft.effectiveDate,
+        emails: [...draft.emails],
+        ...(draft.reference ? { reference: draft.reference } : {}),
+      };
+    }
+    this.cashPendingOperation.set(null);
+    const request = this.pendingCash;
+    this.cashBusy.set(true);
+    this.api
+      .recordCash(account.id, request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          if (this.account()?.id !== account.id) return;
+          this.account.set(updated);
+          this.pendingCash = null;
+          this.cashPendingOperation.set(null);
+          this.cashBusy.set(false);
+          this.cashSuccess.set(true);
+        },
+        error: (error: unknown) => {
+          if (this.account()?.id !== account.id) return;
+          this.cashBusy.set(false);
+          const definitive =
+            error instanceof HttpErrorResponse && (error.status === 400 || error.status === 409);
+          if (definitive) {
+            this.pendingCash = null;
+            this.cashPendingOperation.set(null);
+          } else {
+            this.cashPendingOperation.set(operation);
+          }
+          this.cashError.set(cashOperationErrorMessage(error, 'record'));
+        },
+      });
+  }
+
   private recover(commandId: string, accountId: string): void {
     this.busy.set(true);
     this.treasury

@@ -16,4 +16,5 @@ export const TAX_DOCUMENT_STATUS_PRESENTATION: Readonly<
   ACCEPTED: { label: 'Aceptada', severity: 'success' },
   ACCEPTED_WITH_REPAIRS: { label: 'Aceptada con reparos', severity: 'warn' },
   REJECTED: { label: 'Rechazada', severity: 'danger' },
+  CANCELLED: { label: 'Anulada', severity: 'secondary' },
 } as const satisfies Record<TaxDocumentStatus, TaxDocumentStatusPresentation>;

@@ -1,6 +1,6 @@
 import type { TaxDocumentRequest, TaxDocumentStatus } from '../interfaces/tax-document.interface';
 
-export type TaxDocumentOrigin = 'ALL' | 'KHIPU' | 'MANUAL';
+export type TaxDocumentOrigin = 'ALL' | 'KHIPU' | 'MANUAL' | 'CASH';
 
 export interface TaxDocumentFilters {
   search: string;
@@ -11,6 +11,7 @@ export interface TaxDocumentFilters {
 }
 
 export function taxDocumentOrigin(item: TaxDocumentRequest): Exclude<TaxDocumentOrigin, 'ALL'> {
+  if (item.paymentMethod === 'CASH') return 'CASH';
   return item.receiptId ? 'KHIPU' : 'MANUAL';
 }
 

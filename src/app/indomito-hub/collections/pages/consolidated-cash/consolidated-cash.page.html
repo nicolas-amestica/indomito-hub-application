@@ -15,7 +15,7 @@
     </div>
   </header>
   <p-message severity="warn"
-    >Este informe suma entradas y salidas respaldadas dentro del período. El neto no es el saldo de
+    >Este informe suma entradas y salidas respaldadas dentro del período; el efectivo del pago manual se muestra aparte del banco. El neto no es el saldo de
     la cuenta bancaria ni incluye deuda por cobrar, compromisos pendientes o devoluciones todavía no
     pagadas.</p-message
   >
@@ -50,6 +50,16 @@
           <dt>Salidas</dt>
           <dd>{{ result.outflows | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</dd>
         </div>
+        @if ((result.cashInflows ?? 0) > 0 || (result.cashOutflows ?? 0) > 0) {
+          <div>
+            <dt>Efectivo recibido</dt>
+            <dd>{{ result.cashInflows ?? 0 | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</dd>
+          </div>
+          <div>
+            <dt>Reversas de efectivo</dt>
+            <dd>{{ result.cashOutflows ?? 0 | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</dd>
+          </div>
+        }
         <div>
           <dt>Neto del período</dt>
           <dd class="font-semibold">
@@ -74,6 +84,9 @@
             <th>Gira</th>
             <th>Entradas</th>
             <th>Salidas</th>
+            @if (hasCash()) {
+              <th>Efectivo</th>
+            }
             <th>Neto</th>
             <th>Comisiones</th>
             <th><span class="sr-only">Acción</span></th>
@@ -83,6 +96,14 @@
             <td class="break-all">{{ trip.tripId }}</td>
             <td>{{ trip.inflows | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</td>
             <td>{{ trip.outflows | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</td>
+            @if (hasCash()) {
+              <td>
+                {{
+                  (trip.cashInflows ?? 0) - (trip.cashOutflows ?? 0)
+                    | currency: 'CLP' : 'symbol-narrow' : '1.0-0'
+                }}
+              </td>
+            }
             <td>{{ trip.net | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</td>
             <td>{{ trip.actualFees | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</td>
             <td>
@@ -97,7 +118,7 @@
           </tr></ng-template
         ><ng-template #emptymessage
           ><tr>
-            <td colspan="6">No hay movimientos bancarios en el período.</td>
+            <td [attr.colspan]="hasCash() ? 7 : 6">No hay movimientos bancarios en el período.</td>
           </tr></ng-template
         ></p-table
       ></p-panel

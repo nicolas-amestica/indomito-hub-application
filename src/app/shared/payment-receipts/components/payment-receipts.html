@@ -19,6 +19,34 @@
           {{ receipt.effectiveDate | date: 'dd/MM/yyyy' : 'UTC' }}
         </p>
         <p class="break-all text-sm text-muted">{{ receipt.id }}</p>
+        @if (receipt.paymentMethod === 'CASH' || receipt.voided) {
+          <div class="flex flex-wrap items-center gap-2">
+            @if (receipt.paymentMethod === 'CASH') {
+              <p-tag severity="secondary" value="Efectivo" />
+            }
+            @if (receipt.voided) {
+              <p-tag severity="danger" value="Anulado" />
+            }
+          </div>
+        }
+        @if (receipt.voided && receipt.voidedAt) {
+          <p class="text-sm text-muted">
+            Anulado el {{ receipt.voidedAt | date: 'dd/MM/yyyy HH:mm' }}
+          </p>
+        }
+        @if (receipt.recipients?.length) {
+          <ul class="flex flex-col gap-1 text-sm" aria-label="Estado de entrega por destinatario">
+            @for (recipient of receipt.recipients; track recipient.deliveryId || recipient.email) {
+              <li class="flex flex-wrap items-center gap-2">
+                <span class="break-all">{{ recipient.email }}</span>
+                <p-tag
+                  [severity]="deliveryPresentation(recipient.status).severity"
+                  [value]="deliveryPresentation(recipient.status).label"
+                />
+              </li>
+            }
+          </ul>
+        }
         @if (receipt.review) {
           <p class="text-sm">
             Recibido para revisión; este comprobante no acredita una cuota saldada.
@@ -37,17 +65,46 @@
         </button>
       </article>
       @if (!tripId()) {
-        <button
-          pButton
-          type="button"
-          severity="secondary"
-          outlined
-          (click)="selectResend(receipt.id)"
-          [disabled]="delivery().busy || !!delivery().request"
-          [loading]="delivery().busy"
-        >
-          Reenviar este comprobante
-        </button>
+        @if (receipt.paymentMethod === 'CASH') {
+          <div class="flex flex-wrap gap-2">
+            <button
+              pButton
+              type="button"
+              severity="secondary"
+              outlined
+              (click)="openCashResend(receipt.id)"
+              [disabled]="receipt.voided || cashResend().busy"
+              [attr.aria-label]="'Reenviar comprobante ' + receipt.id"
+            >
+              Reenviar
+            </button>
+            @if (allowVoid()) {
+              <button
+                pButton
+                type="button"
+                severity="danger"
+                outlined
+                (click)="openVoid(receipt.id)"
+                [disabled]="receipt.voided || voidFlow().busy"
+                [attr.aria-label]="'Anular pago del comprobante ' + receipt.id"
+              >
+                Anular pago
+              </button>
+            }
+          </div>
+        } @else {
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            outlined
+            (click)="selectResend(receipt.id)"
+            [disabled]="delivery().busy || !!delivery().request"
+            [loading]="delivery().busy"
+          >
+            Reenviar este comprobante
+          </button>
+        }
       }
     }
     @if (delivery().receiptId) {
@@ -120,5 +177,139 @@
         Ver más comprobantes
       </button>
     }
+    <p-dialog
+      header="Reenviar comprobante"
+      [modal]="true"
+      [visible]="!!cashResend().receiptId"
+      (visibleChange)="closeCashResend()"
+      [style]="{ width: 'min(92vw, 32rem)' }"
+      [closable]="!cashResend().busy"
+    >
+      <form
+        (submit)="$event.preventDefault(); submitCashResend()"
+        class="flex min-w-0 flex-col gap-3"
+        [attr.aria-busy]="cashResend().busy"
+      >
+        <p class="break-all text-sm text-muted">Comprobante {{ cashResend().receiptId }}</p>
+        <label for="cash-resend-emails">Correos destinatarios (obligatorio, de 1 a 5)</label>
+        <input
+          pInputText
+          id="cash-resend-emails"
+          type="text"
+          [formControl]="cashEmails()"
+          autocomplete="off"
+          placeholder="nombre@correo.cl, otro@correo.cl"
+          [attr.aria-invalid]="!!emailListIssue()"
+          aria-describedby="cash-resend-help"
+        />
+        <p
+          id="cash-resend-help"
+          class="text-sm"
+          [class.text-muted]="!emailListIssue()"
+          [attr.role]="emailListIssue() ? 'alert' : null"
+        >
+          {{
+            emailListIssue() ||
+              'Sepáralos con coma. Se enviará una copia del mismo PDF; no se realizará otro cobro.'
+          }}
+        </p>
+        @if (cashResend().error) {
+          <p-message severity="warn">{{ cashResend().error }}</p-message>
+        }
+        @if (cashResend().result) {
+          <p-message severity="success">{{ cashResend().result }}</p-message>
+        }
+        <div class="flex flex-wrap justify-end gap-2">
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            outlined
+            (click)="closeCashResend()"
+            [disabled]="cashResend().busy"
+          >
+            {{ cashResend().result ? 'Cerrar' : 'Cancelar' }}
+          </button>
+          @if (!cashResend().result) {
+            <button
+              pButton
+              type="submit"
+              severity="secondary"
+              [disabled]="cashResend().busy"
+              [loading]="cashResend().busy"
+            >
+              {{ cashResend().request ? 'Reintentar mismo reenvío' : 'Solicitar reenvío' }}
+            </button>
+          }
+        </div>
+      </form>
+    </p-dialog>
+    <p-dialog
+      header="Anular pago en efectivo"
+      [modal]="true"
+      [visible]="!!voidFlow().receiptId"
+      (visibleChange)="closeVoid()"
+      [style]="{ width: 'min(92vw, 32rem)' }"
+      [closable]="!voidFlow().busy"
+    >
+      <form
+        (submit)="$event.preventDefault(); confirmVoid()"
+        class="flex min-w-0 flex-col gap-3"
+        [attr.aria-busy]="voidFlow().busy"
+      >
+        <p-message severity="warn">
+          Se revertirá el pago en la cuenta y en la caja. Solo es posible si la boleta aún no fue
+          emitida ni registrada. Esta acción queda en el historial.
+        </p-message>
+        <p class="break-all text-sm text-muted">Comprobante {{ voidFlow().receiptId }}</p>
+        <label for="cash-void-reason"
+          >Motivo de la anulación (obligatorio, mínimo 5 caracteres)</label
+        >
+        <textarea
+          pTextarea
+          id="cash-void-reason"
+          rows="3"
+          maxlength="500"
+          [formControl]="voidReason()"
+          [attr.aria-invalid]="voidReason().touched && voidReason().invalid"
+          aria-describedby="cash-void-help"
+        ></textarea>
+        <p
+          id="cash-void-help"
+          class="text-sm"
+          [class.text-muted]="!(voidReason().touched && voidReason().invalid)"
+        >
+          {{
+            voidReason().touched && voidReason().invalid
+              ? 'Escribe un motivo de al menos 5 caracteres.'
+              : 'Explica por qué se anula el pago.'
+          }}
+        </p>
+        @if (voidFlow().error) {
+          <p-message severity="error">{{ voidFlow().error }}</p-message>
+        }
+        <div class="flex flex-wrap justify-end gap-2">
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            outlined
+            (click)="closeVoid()"
+            [disabled]="voidFlow().busy"
+          >
+            Cancelar
+          </button>
+          <button
+            pButton
+            type="submit"
+            severity="danger"
+            [disabled]="voidFlow().busy"
+            [loading]="voidFlow().busy"
+          >
+            {{ voidFlow().request ? 'Reintentar anulación' : 'Anular pago' }}
+          </button>
+        </div>
+      </form>
+    </p-dialog>
   </div>
 </p-panel>

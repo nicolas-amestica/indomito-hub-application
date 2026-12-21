@@ -5,6 +5,7 @@ import { environment } from '../../../../environments/environment';
 import type {
   CollectionAccount,
   AccountOperationRequest,
+  CashRecordRequest,
 } from '../interfaces/collection-account.interface';
 import type { AccountAttemptPage } from '../interfaces/attempt-reconciliation.interface';
 
@@ -19,6 +20,11 @@ export class CollectionAccounts {
       .post<{ data: { account: CollectionAccount } }>(this.url(id) + '/operaciones', request)
       .pipe(map(({ data }) => data.account));
   }
+  /** Registra el pago de la próxima cuota (amount 0) o un abono inicial en efectivo. */
+  recordCash(id: string, request: CashRecordRequest) {
+    return this.apply(id, request);
+  }
+
   attempts(id: string, cursor = '') {
     return this.http
       .get<{ data: AccountAttemptPage }>(this.url(id) + '/intentos', {

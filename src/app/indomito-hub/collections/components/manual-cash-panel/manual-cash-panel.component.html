@@ -1,0 +1,313 @@
+<p-panel header="Cobranza manual (efectivo)">
+  <div class="flex min-w-0 flex-col gap-6">
+    <p class="text-sm text-muted">
+      Esta cuenta se cobra solo en efectivo. Registra cada pago cuando el dinero ya fue recibido; se
+      emite el comprobante y la boleta queda pendiente.
+    </p>
+
+    <dl class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Resumen de la cuenta">
+      <div>
+        <dt class="text-sm text-muted">Total del contrato</dt>
+        <dd class="font-semibold">{{ total() | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</dd>
+      </div>
+      <div>
+        <dt class="text-sm text-muted">Abono pactado / recibido</dt>
+        <dd class="font-semibold">
+          {{ account().depositAgreed | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }} /
+          {{ account().depositReceived | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-sm text-muted">Saldo por cobrar</dt>
+        <dd class="font-semibold">{{ balance() | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}</dd>
+      </div>
+      <div class="sm:col-span-2 lg:col-span-3">
+        <dt class="text-sm text-muted">Próxima cuota</dt>
+        <dd class="font-semibold">
+          @if (nextInstallment(); as next) {
+            Cuota {{ next.number }} ·
+            {{ next.amount | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }} · vence
+            {{ next.dueDate }}
+          } @else {
+            No quedan cuotas pendientes.
+          }
+        </dd>
+      </div>
+    </dl>
+
+    @if (pendingOperation()) {
+      <p-message severity="warn"
+        >Hay un registro sin confirmar. Reintenta el mismo envío: se conserva su identificador y no
+        se duplicará el pago.</p-message
+      >
+    }
+
+    @if (nextInstallment(); as next) {
+      <section aria-labelledby="cash-installment-title" class="flex min-w-0 flex-col gap-4">
+        <h3 id="cash-installment-title" class="text-base font-semibold">Registrar pago de cuota</h3>
+        <form
+          [formGroup]="installmentForm"
+          (submit)="$event.preventDefault(); submitInstallment()"
+          class="grid min-w-0 gap-4 sm:grid-cols-2"
+          [attr.aria-busy]="busy()"
+          novalidate
+        >
+          <div class="flex min-w-0 flex-col gap-2">
+            <label for="cash-installment-amount">Cuota a pagar (completa)</label>
+            <input
+              pInputText
+              id="cash-installment-amount"
+              readonly
+              [value]="next.amount | currency: 'CLP' : 'symbol-narrow' : '1.0-0'"
+              aria-describedby="cash-installment-amount-help"
+            />
+            <small id="cash-installment-amount-help" class="text-muted"
+              >Se paga la cuota {{ next.number }} completa; el monto lo define el sistema.</small
+            >
+          </div>
+          <div class="flex min-w-0 flex-col gap-2">
+            <label for="cash-installment-date">Fecha efectiva (obligatoria)</label>
+            <app-date-only-picker
+              inputId="cash-installment-date"
+              formControlName="effectiveDate"
+              [maxDate]="today"
+            />
+            @if (invalid(installmentForm, 'effectiveDate')) {
+              <small role="alert" class="text-red-600 dark:text-red-400"
+                >Selecciona la fecha en que se recibió el efectivo.</small
+              >
+            }
+          </div>
+          <div class="flex min-w-0 flex-col gap-2">
+            <label for="cash-installment-reference">N.º de recibo físico (opcional)</label>
+            <input
+              pInputText
+              id="cash-installment-reference"
+              formControlName="reference"
+              maxlength="150"
+              autocomplete="off"
+              [attr.aria-invalid]="invalid(installmentForm, 'reference')"
+              aria-describedby="cash-installment-reference-help"
+            />
+            <small
+              id="cash-installment-reference-help"
+              [class]="
+                invalid(installmentForm, 'reference')
+                  ? 'text-red-600 dark:text-red-400'
+                  : 'text-muted'
+              "
+              >{{
+                invalid(installmentForm, 'reference')
+                  ? 'Usa entre 5 y 150 caracteres, sin espacios al inicio ni al final.'
+                  : 'Si lo dejas vacío, el sistema genera uno interno.'
+              }}</small
+            >
+          </div>
+          <div class="flex min-w-0 flex-col gap-2">
+            <label for="cash-installment-emails"
+              >Correos del comprobante (obligatorio, de 1 a 5)</label
+            >
+            <input
+              pInputText
+              id="cash-installment-emails"
+              formControlName="emails"
+              autocomplete="off"
+              placeholder="nombre@correo.cl, otro@correo.cl"
+              [attr.aria-invalid]="!!emailsError(installmentForm)"
+              aria-describedby="cash-installment-emails-help"
+            />
+            <small
+              id="cash-installment-emails-help"
+              [attr.role]="emailsError(installmentForm) ? 'alert' : null"
+              [class]="
+                emailsError(installmentForm) ? 'text-red-600 dark:text-red-400' : 'text-muted'
+              "
+              >{{
+                emailsError(installmentForm) ||
+                  'Sepáralos con coma. El primero es el destinatario principal.'
+              }}</small
+            >
+          </div>
+          <div class="flex min-w-0 flex-col gap-2 sm:col-span-2">
+            <label for="cash-installment-reason"
+              >Motivo u observación (obligatorio, mínimo 5 caracteres)</label
+            >
+            <textarea
+              pTextarea
+              id="cash-installment-reason"
+              formControlName="reason"
+              rows="2"
+              maxlength="500"
+              [attr.aria-invalid]="invalid(installmentForm, 'reason')"
+              aria-describedby="cash-installment-reason-help"
+            ></textarea>
+            <small
+              id="cash-installment-reason-help"
+              [attr.role]="invalid(installmentForm, 'reason') ? 'alert' : null"
+              [class]="
+                invalid(installmentForm, 'reason') ? 'text-red-600 dark:text-red-400' : 'text-muted'
+              "
+              >{{
+                invalid(installmentForm, 'reason')
+                  ? 'Escribe un motivo de al menos 5 caracteres.'
+                  : 'Por ejemplo: pago de cuota recibido en oficina.'
+              }}</small
+            >
+          </div>
+          <div class="sm:col-span-2">
+            <button
+              pButton
+              type="submit"
+              class="w-full sm:w-auto"
+              [loading]="busy() && pendingOperation() !== 'RECORD_CASH_DEPOSIT'"
+              [disabled]="busy() || pendingOperation() === 'RECORD_CASH_DEPOSIT'"
+            >
+              {{
+                pendingOperation() === 'RECORD_CASH_INSTALLMENT'
+                  ? 'Reintentar mismo registro'
+                  : 'Registrar pago en efectivo'
+              }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+
+    @if (depositPending() > 0) {
+      <section
+        aria-labelledby="cash-deposit-title"
+        class="flex min-w-0 flex-col gap-4 border-t border-line/75 pt-6 dark:border-line/55"
+      >
+        <h3 id="cash-deposit-title" class="text-base font-semibold">Registrar abono inicial</h3>
+        <form
+          [formGroup]="depositForm"
+          (submit)="$event.preventDefault(); submitDeposit()"
+          class="grid min-w-0 gap-4 sm:grid-cols-2"
+          [attr.aria-busy]="busy()"
+          novalidate
+        >
+          <div class="flex min-w-0 flex-col gap-2">
+            <label for="cash-deposit-amount">Monto del abono en pesos (obligatorio)</label>
+            <p-inputnumber
+              inputId="cash-deposit-amount"
+              formControlName="amount"
+              mode="currency"
+              currency="CLP"
+              locale="es-CL"
+              [min]="1"
+              [max]="depositPending()"
+              [maxFractionDigits]="0"
+              [fluid]="true"
+            />
+            <small
+              id="cash-deposit-amount-help"
+              [attr.role]="invalid(depositForm, 'amount') ? 'alert' : null"
+              [class]="
+                invalid(depositForm, 'amount') ? 'text-red-600 dark:text-red-400' : 'text-muted'
+              "
+              >{{
+                invalid(depositForm, 'amount')
+                  ? 'Ingresa un monto mayor a cero y no superior al abono pendiente.'
+                  : 'Abono pendiente: ' +
+                    (depositPending() | currency: 'CLP' : 'symbol-narrow' : '1.0-0')
+              }}</small
+            >
+          </div>
+          <div class="flex min-w-0 flex-col gap-2">
+            <label for="cash-deposit-date">Fecha efectiva (obligatoria)</label>
+            <app-date-only-picker
+              inputId="cash-deposit-date"
+              formControlName="effectiveDate"
+              [maxDate]="today"
+            />
+          </div>
+          <div class="flex min-w-0 flex-col gap-2">
+            <label for="cash-deposit-reference">N.º de recibo físico (opcional)</label>
+            <input
+              pInputText
+              id="cash-deposit-reference"
+              formControlName="reference"
+              maxlength="150"
+              autocomplete="off"
+              [attr.aria-invalid]="invalid(depositForm, 'reference')"
+              aria-describedby="cash-deposit-reference-help"
+            />
+            <small
+              id="cash-deposit-reference-help"
+              [class]="
+                invalid(depositForm, 'reference') ? 'text-red-600 dark:text-red-400' : 'text-muted'
+              "
+              >{{
+                invalid(depositForm, 'reference')
+                  ? 'Usa entre 5 y 150 caracteres, sin espacios al inicio ni al final.'
+                  : 'Si lo dejas vacío, el sistema genera uno interno.'
+              }}</small
+            >
+          </div>
+          <div class="flex min-w-0 flex-col gap-2">
+            <label for="cash-deposit-emails">Correos del comprobante (obligatorio, de 1 a 5)</label>
+            <input
+              pInputText
+              id="cash-deposit-emails"
+              formControlName="emails"
+              autocomplete="off"
+              placeholder="nombre@correo.cl, otro@correo.cl"
+              [attr.aria-invalid]="!!emailsError(depositForm)"
+              aria-describedby="cash-deposit-emails-help"
+            />
+            <small
+              id="cash-deposit-emails-help"
+              [attr.role]="emailsError(depositForm) ? 'alert' : null"
+              [class]="emailsError(depositForm) ? 'text-red-600 dark:text-red-400' : 'text-muted'"
+              >{{
+                emailsError(depositForm) ||
+                  'Sepáralos con coma. El primero es el destinatario principal.'
+              }}</small
+            >
+          </div>
+          <div class="flex min-w-0 flex-col gap-2 sm:col-span-2">
+            <label for="cash-deposit-reason"
+              >Motivo u observación (obligatorio, mínimo 5 caracteres)</label
+            >
+            <textarea
+              pTextarea
+              id="cash-deposit-reason"
+              formControlName="reason"
+              rows="2"
+              maxlength="500"
+              [attr.aria-invalid]="invalid(depositForm, 'reason')"
+              aria-describedby="cash-deposit-reason-help"
+            ></textarea>
+            <small
+              id="cash-deposit-reason-help"
+              [attr.role]="invalid(depositForm, 'reason') ? 'alert' : null"
+              [class]="
+                invalid(depositForm, 'reason') ? 'text-red-600 dark:text-red-400' : 'text-muted'
+              "
+              >{{
+                invalid(depositForm, 'reason')
+                  ? 'Escribe un motivo de al menos 5 caracteres.'
+                  : 'Por ejemplo: abono inicial recibido en oficina.'
+              }}</small
+            >
+          </div>
+          <div class="sm:col-span-2">
+            <button
+              pButton
+              type="submit"
+              class="w-full sm:w-auto"
+              [loading]="busy() && pendingOperation() !== 'RECORD_CASH_INSTALLMENT'"
+              [disabled]="busy() || pendingOperation() === 'RECORD_CASH_INSTALLMENT'"
+            >
+              {{
+                pendingOperation() === 'RECORD_CASH_DEPOSIT'
+                  ? 'Reintentar mismo registro'
+                  : 'Registrar abono inicial'
+              }}
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+  </div>
+</p-panel>

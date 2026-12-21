@@ -93,6 +93,15 @@
       cobro bancario. Los cambios posteriores requieren un anexo.</p-message
     >
     @if (setup(); as activePlan) {
+      @if (activePlan.paymentMode === 'MANUAL') {
+        <a
+          pButton
+          severity="secondary"
+          outlined
+          [routerLink]="['/cobranza/cuentas', activePlan.contractId]"
+          >Ir a cobranza manual</a
+        >
+      }
       <a
         pButton
         severity="secondary"
@@ -169,7 +178,7 @@
             <th scope="col">Liberado</th>
             <th scope="col">Pasajero</th>
             <th scope="col">RUT / documento</th>
-            @if (confirmed()) {
+            @if (confirmed() && plan.paymentMode !== 'MANUAL') {
               <th scope="col">Cobranza</th>
             }
           </tr></ng-template
@@ -190,7 +199,7 @@
             </td>
             <td class="dark:border-line/25!">{{ member.name }}</td>
             <td class="dark:border-line/25!">{{ member.dni }}</td>
-            @if (confirmed()) {
+            @if (confirmed() && plan.paymentMode !== 'MANUAL') {
               <td class="dark:border-line/25!">
                 <a
                   pButton

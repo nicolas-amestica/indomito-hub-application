@@ -113,7 +113,7 @@ export class ContractTemplateEditorComponent {
       )
       .subscribe({
         next: () => {
-          this.notice.set('Se cargó el contenido vigente del contrato en ambas modalidades.');
+          this.notice.set('Se cargó el contenido vigente del contrato en todas las modalidades.');
           this.load();
           this.migrated.emit();
         },

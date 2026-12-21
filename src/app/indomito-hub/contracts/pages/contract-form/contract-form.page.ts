@@ -197,6 +197,12 @@ export class ContractFormPage {
   protected readonly paymentModeOptions = CONTRACT_PAYMENT_MODE_OPTIONS;
   protected readonly paymentMode = signal<ContractPaymentMode>('INDIVIDUAL');
   protected readonly isGroupPayment = computed(() => this.paymentMode() === 'GROUP');
+  /** Indica pago manual (efectivo): calendario grupal con cuota individual informativa. */
+  protected readonly isManualPayment = computed(() => this.paymentMode() === 'MANUAL');
+  /** Modalidades que comparten el bloque de calendario grupal. */
+  protected readonly usesGroupSchedule = computed(
+    () => this.isGroupPayment() || this.isManualPayment(),
+  );
   protected readonly minInstallmentStartDate = new Date(2000, 0, 1);
   protected readonly maxInstallmentStartDate = new Date(2200, 11, 31);
   protected readonly maxBirthDate = new Date();

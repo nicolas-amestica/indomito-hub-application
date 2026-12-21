@@ -15,6 +15,37 @@
     >
   }
   @if (account(); as a) {
+    @if (isManual()) {
+      @if (cashError()) {
+        <p-message severity="error">{{ cashError() }}</p-message>
+        @if (!cashPendingOperation()) {
+          <button
+            pButton
+            type="button"
+            severity="secondary"
+            outlined
+            class="self-start"
+            (click)="reloadAccount()"
+            [disabled]="busy()"
+          >
+            Recargar cuenta
+          </button>
+        }
+      }
+      @if (cashSuccess()) {
+        <p-message severity="success"
+          >Pago registrado. Los importes muestran el estado confirmado por el servidor y el
+          comprobante queda disponible más abajo.</p-message
+        >
+      }
+      <app-manual-cash-panel
+        [account]="a"
+        [busy]="cashBusy()"
+        [pendingOperation]="cashPendingOperation()"
+        (recordInstallment)="recordCashInstallment($event)"
+        (recordDeposit)="recordCashDeposit($event)"
+      />
+    }
     <p-panel header="Saldo y devoluciones">
       <dl class="grid gap-4 sm:grid-cols-2">
         <div>
@@ -62,7 +93,9 @@
     </p-panel>
     <p-panel header="Cuotas">
       @for (q of quotas(); track q.id) {
-        <div class="flex flex-wrap justify-between gap-3 border-b border-line/75 dark:border-line/55 py-3">
+        <div
+          class="flex flex-wrap justify-between gap-3 border-b border-line/75 dark:border-line/55 py-3"
+        >
           <p>{{ q.label }}</p>
           <p>
             Pendiente: {{ q.outstanding | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }} · Pagado:
@@ -71,59 +104,68 @@
         </div>
       }
     </p-panel>
-    <app-payment-receipts [accountId]="a.id" />
-    <p-panel header="Intentos de pago Khipu">
-      <div class="flex flex-col gap-3">
-        <button
-          pButton
-          type="button"
-          severity="secondary"
-          outlined
-          (click)="loadAttempts()"
-          [disabled]="busy()"
-          [loading]="busy()"
-        >
-          Consultar historial
-        </button>
-        @if (attemptsLoaded() && !attempts().length) {
-          <p>No hay intentos proyectados para esta cuenta.</p>
-        }
-        @for (attempt of attempts(); track attempt.id) {
-          <article
-            class="flex flex-wrap items-center justify-between gap-3 border-t border-line/75 dark:border-line/55 pt-3"
-          >
-            <div>
-              <p class="font-semibold">
-                {{ attempt.amount | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }} ·
-                {{ attempt.status }}
-              </p>
-              <p class="break-all text-sm text-muted">Referencia Hub: {{ attempt.id }}</p>
-              @if (attempt.paymentId) {
-                <p class="break-all text-sm text-muted">ID de pago Khipu: {{ attempt.paymentId }}</p>
-              }
-            </div>
-            <a
-              pButton
-              severity="secondary"
-              outlined
-              [routerLink]="['/cobranza/intentos', attempt.id, 'conciliacion']"
-              >Consultar Khipu</a
-            >
-          </article>
-        }
-        @if (attemptsCursor()) {
+    <app-payment-receipts
+      [accountId]="a.id"
+      [allowVoid]="isManual()"
+      [accountVersion]="a.version"
+      (voided)="reloadAccount()"
+    />
+    @if (!isManual()) {
+      <p-panel header="Intentos de pago Khipu">
+        <div class="flex flex-col gap-3">
           <button
             pButton
             type="button"
-            (click)="loadAttempts(true)"
-            [loading]="busy()"
+            severity="secondary"
+            outlined
+            (click)="loadAttempts()"
             [disabled]="busy()"
+            [loading]="busy()"
           >
-            Ver más
+            Consultar historial
           </button>
-        }
-      </div>
-    </p-panel>
+          @if (attemptsLoaded() && !attempts().length) {
+            <p>No hay intentos proyectados para esta cuenta.</p>
+          }
+          @for (attempt of attempts(); track attempt.id) {
+            <article
+              class="flex flex-wrap items-center justify-between gap-3 border-t border-line/75 dark:border-line/55 pt-3"
+            >
+              <div>
+                <p class="font-semibold">
+                  {{ attempt.amount | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }} ·
+                  {{ attempt.status }}
+                </p>
+                <p class="break-all text-sm text-muted">Referencia Hub: {{ attempt.id }}</p>
+                @if (attempt.paymentId) {
+                  <p class="break-all text-sm text-muted">
+                    ID de pago Khipu: {{ attempt.paymentId }}
+                  </p>
+                }
+              </div>
+              <a
+                pButton
+                severity="secondary"
+                outlined
+                [routerLink]="['/cobranza/intentos', attempt.id, 'conciliacion']"
+                >Consultar Khipu</a
+              >
+            </article>
+          }
+          @if (attemptsCursor()) {
+            <button
+              pButton
+              type="button"
+              (click)="loadAttempts(true)"
+              [loading]="busy()"
+              [disabled]="busy()"
+            >
+              Ver más
+            </button>
+          }
+        </div>
+      </p-panel>
+    }
     <p-panel header="Registrar operación">
       <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-5">
         <div class="flex flex-col gap-2">
@@ -131,7 +173,7 @@
           ><p-select
             inputId="operation"
             formControlName="operation"
-            [options]="options"
+            [options]="options()"
             optionLabel="label"
             optionValue="value"
           />

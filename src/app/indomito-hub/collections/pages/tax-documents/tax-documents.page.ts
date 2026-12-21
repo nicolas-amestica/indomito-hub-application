@@ -129,6 +129,7 @@ export class TaxDocumentsPage {
     { label: 'Todos los orígenes', value: 'ALL' },
     { label: 'Pago Khipu', value: 'KHIPU' },
     { label: 'Emisión manual', value: 'MANUAL' },
+    { label: 'Efectivo', value: 'CASH' },
   ];
   protected readonly filteredItems = computed(() =>
     filterTaxDocuments(this.items(), {
@@ -293,7 +294,9 @@ export class TaxDocumentsPage {
   }
 
   protected originLabel(item: TaxDocumentRequest): string {
-    return taxDocumentOrigin(item) === 'KHIPU' ? 'Pago Khipu' : 'Emisión manual';
+    const origin = taxDocumentOrigin(item);
+    if (origin === 'CASH') return 'Efectivo';
+    return origin === 'KHIPU' ? 'Pago Khipu' : 'Emisión manual';
   }
 
   protected updatedAt(item: TaxDocumentRequest): string {

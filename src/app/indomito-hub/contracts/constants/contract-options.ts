@@ -29,4 +29,5 @@ export const CONTRACT_PAYMENT_MODE_OPTIONS: Array<{
 }> = [
   { label: 'Pago individual por pasajero', value: 'INDIVIDUAL' },
   { label: 'Pago grupal del contrato', value: 'GROUP' },
+  { label: 'Pago manual (efectivo)', value: 'MANUAL' },
 ];

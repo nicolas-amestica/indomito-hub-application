@@ -26,6 +26,7 @@ import { dateOnlyToLocalDate, localDateToDateOnly } from './date-only';
       [fluid]="true"
       [disabled]="disabled"
       [placeholder]="placeholder()"
+      [maxDate]="maxDate()"
       appendTo="body"
     />
   `,
@@ -42,6 +43,8 @@ export class DateOnlyPickerComponent implements ControlValueAccessor {
   private readonly changeDetector = inject(ChangeDetectorRef);
   readonly inputId = input.required<string>();
   readonly placeholder = input('DD-MM-AAAA');
+  /** Fecha máxima seleccionable; sin valor no restringe. */
+  readonly maxDate = input<Date | null>(null);
   protected date: Date | null = null;
   protected disabled = false;
   private onChange: (value: string) => void = () => undefined;

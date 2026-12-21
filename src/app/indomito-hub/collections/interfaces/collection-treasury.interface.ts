@@ -26,6 +26,10 @@ export interface CashPeriod {
   opening: number;
   inflows: number;
   outflows: number;
+  /** Ingresos en efectivo del período (pago manual). Ausente en respuestas anteriores. */
+  cashInflows?: number;
+  /** Reversas de efectivo por anulación. Ausente en respuestas anteriores. */
+  cashOutflows?: number;
   closing: number;
 }
 
@@ -100,6 +104,8 @@ export interface ConsolidatedTripCash {
   tripId: string;
   inflows: number;
   outflows: number;
+  cashInflows?: number;
+  cashOutflows?: number;
   net: number;
   actualFees: number;
 }
@@ -109,6 +115,8 @@ export interface ConsolidatedCashView {
   to: string;
   inflows: number;
   outflows: number;
+  cashInflows?: number;
+  cashOutflows?: number;
   net: number;
   actualFees: number;
   trips: ConsolidatedTripCash[];

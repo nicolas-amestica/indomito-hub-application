@@ -379,7 +379,10 @@
             (onChange)="selectPaymentMode($event.value)"
           />
           <small class="text-muted">
-            @if (isGroupPayment()) {
+            @if (isManualPayment()) {
+              Pago exclusivamente en efectivo, con una sola cuenta y calendario grupal. Se registra
+              en Cobranza; no tiene portal ni código de acceso.
+            } @else if (isGroupPayment()) {
               Una sola cuenta y calendario de cuotas para todo el contrato.
             } @else {
               Cada pasajero mantiene su cobranza y cuota individual.
@@ -803,7 +806,7 @@
         </label>
         <label class="flex flex-col gap-2"
           ><span
-            >{{ isGroupPayment() ? 'Cuota grupal (calculada)' : 'Valor grupal (calculado)' }}
+            >{{ usesGroupSchedule() ? 'Cuota grupal (calculada)' : 'Valor grupal (calculado)' }}
             <span class="text-red-600" aria-hidden="true">*</span></span
           ><p-inputnumber
             formControlName="groupInstallmentValue"
@@ -814,7 +817,7 @@
             fluid
           />
         </label>
-        @if (!isGroupPayment()) {
+        @if (!usesGroupSchedule()) {
           <label class="flex flex-col gap-2"
             ><span
               >Cuota mensual por pasajero pagante (calculada)
@@ -829,10 +832,27 @@
             />
           </label>
         }
+        @if (isManualPayment()) {
+          <label class="flex flex-col gap-2"
+            ><span>Cuota mensual individual equivalente (informativa)</span
+            ><p-inputnumber
+              formControlName="individualInstallmentValue"
+              mode="currency"
+              currency="CLP"
+              locale="es-CL"
+              aria-describedby="manual-individual-help"
+              fluid
+            />
+            <small id="manual-individual-help" class="text-muted"
+              >Solo lectura. Referencia por pasajero pagante; el pago se registra por la cuota
+              grupal.</small
+            >
+          </label>
+        }
         <label class="flex flex-col gap-2 md:col-span-2 lg:col-span-1">
           <span
             >{{
-              isGroupPayment()
+              usesGroupSchedule()
                 ? 'Fecha de inicio de cuotas grupales'
                 : 'Inicio y vencimiento mensual de cuotas'
             }}
@@ -853,7 +873,7 @@
         </label>
         <div class="md:col-span-2 lg:col-span-3">
           <small id="installment-start-help">
-            @if (isGroupPayment()) {
+            @if (usesGroupSchedule()) {
               Fecha de la primera cuota grupal. Las siguientes conservan el día pactado; si el mes
               no lo contiene, vencen el último día disponible.
             } @else {

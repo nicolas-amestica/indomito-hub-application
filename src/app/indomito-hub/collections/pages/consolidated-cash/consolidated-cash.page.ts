@@ -1,5 +1,12 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -34,6 +41,11 @@ export class ConsolidatedCashPage {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly report = signal<ConsolidatedCashView | null>(null);
+  /** Indica si el período incluye movimientos en efectivo. */
+  protected readonly hasCash = computed(() => {
+    const report = this.report();
+    return !!report && ((report.cashInflows ?? 0) > 0 || (report.cashOutflows ?? 0) > 0);
+  });
   protected readonly form = new FormGroup({
     from: new FormControl(this.firstDay(), {
       nonNullable: true,

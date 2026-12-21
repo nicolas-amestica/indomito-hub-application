@@ -4,21 +4,38 @@ import { map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import type {
   ReceiptDeliveryRequest,
+  ReceiptDeliveryResult,
+  ReceiptMultiDeliveryRequest,
   ReceiptPage,
   ReceiptScope,
+  ReceiptVoidRequest,
 } from '../interfaces/receipt.interface';
 
 @Injectable({ providedIn: 'root' })
 export class ReceiptApi {
   private readonly http = inject(HttpClient);
-  resend(scope: ReceiptScope, id: string, request: ReceiptDeliveryRequest) {
+  resend(
+    scope: ReceiptScope,
+    id: string,
+    request: ReceiptDeliveryRequest | ReceiptMultiDeliveryRequest,
+  ) {
     return this.http
-      .post<{ data: { status: string; deliveryId: string } }>(
+      .post<{ data: ReceiptDeliveryResult }>(
         `${this.url(scope)}/${encodeURIComponent(id)}/reenvios`,
         request,
       )
       .pipe(map(({ data }) => data));
   }
+  /** Anula un pago en efectivo de una cuenta MANUAL mediante la operación de cobranza. */
+  voidCash(accountId: string, request: ReceiptVoidRequest) {
+    return this.http
+      .post<{ data: { account: { version: number } } }>(
+        `${environment.apiUrl}/pagos/cuentas/${encodeURIComponent(accountId)}/operaciones`,
+        request,
+      )
+      .pipe(map(({ data }) => data));
+  }
+
   list(scope: ReceiptScope, cursor = '') {
     return this.http
       .get<{ data: ReceiptPage }>(this.url(scope), {

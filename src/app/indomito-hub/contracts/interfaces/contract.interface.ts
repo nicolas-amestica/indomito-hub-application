@@ -1,6 +1,6 @@
 export type ContractStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 export type ContractSignatureStatus = 'NOT_REQUIRED' | 'PENDING_SIGNED_UPLOAD' | 'SIGNED_UPLOADED';
-export type ContractPaymentMode = 'INDIVIDUAL' | 'GROUP';
+export type ContractPaymentMode = 'INDIVIDUAL' | 'GROUP' | 'MANUAL';
 export interface ContractSignedDocument {
   id: string;
   contentType: 'application/pdf';
