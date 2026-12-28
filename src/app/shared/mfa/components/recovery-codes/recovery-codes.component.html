@@ -1,0 +1,36 @@
+<div class="grid gap-4">
+  <p-message severity="warn">
+    Guarda estos códigos ahora. No se volverán a mostrar. Cada uno sirve una sola vez para entrar si
+    pierdes tu app autenticadora.
+  </p-message>
+  <ul class="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2" aria-label="Códigos de recuperación">
+    @for (code of codes(); track code) {
+      <li
+        class="rounded-lg border border-line/75 px-3 py-2 text-center font-mono text-sm tracking-wider dark:border-line/55"
+      >
+        {{ code }}
+      </li>
+    }
+  </ul>
+  <div class="grid gap-2 min-[400px]:grid-cols-2">
+    <button pButton type="button" severity="secondary" [outlined]="true" (click)="copy()">
+      <span class="icon-[tabler--copy] size-4" aria-hidden="true"></span><span>Copiar</span>
+    </button>
+    <button pButton type="button" severity="secondary" [outlined]="true" (click)="download()">
+      <span class="icon-[tabler--download] size-4" aria-hidden="true"></span
+      ><span>Descargar .txt</span>
+    </button>
+  </div>
+  <label class="flex cursor-pointer items-start gap-2 text-sm" for="recovery-codes-saved">
+    <p-checkbox
+      inputId="recovery-codes-saved"
+      [binary]="true"
+      [ngModel]="saved()"
+      (ngModelChange)="saved.set($event === true)"
+    />
+    <span>Ya guardé mis códigos de recuperación en un lugar seguro.</span>
+  </label>
+  <button pButton type="button" class="w-full" [disabled]="!saved()" (click)="continue()">
+    {{ continueLabel() }}
+  </button>
+</div>

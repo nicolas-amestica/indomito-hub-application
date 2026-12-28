@@ -236,6 +236,75 @@ describe('AuthService', () => {
 
     await expect(request).resolves.toBeUndefined();
   });
+
+  describe('verificación en dos pasos', () => {
+    it('no abre sesión cuando la cuenta pide un segundo factor y devuelve el paso pendiente', async () => {
+      const service = TestBed.inject(AuthService);
+      const http = TestBed.inject(HttpTestingController);
+      const login = service.login('17137440-5', 'secret');
+      http
+        .expectOne(`${environment.apiUrl}/auth/login`)
+        .flush({ data: { step: 'mfa', challengeId: 'c'.repeat(43) } });
+      await expect(login).resolves.toEqual({ step: 'mfa', challengeId: 'c'.repeat(43) });
+      expect(service.authenticated()).toBe(false);
+      expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
+      expect(router.navigateByUrl).not.toHaveBeenCalled();
+    });
+
+    it('devuelve el paso de activación obligatoria con la clave para el QR', async () => {
+      const service = TestBed.inject(AuthService);
+      const http = TestBed.inject(HttpTestingController);
+      const step = {
+        step: 'mfa-setup',
+        challengeId: 'c'.repeat(43),
+        otpauthUri: 'otpauth://totp/x',
+        secret: 'ABCD',
+      };
+      const login = service.login('17137440-5', 'secret');
+      http.expectOne(`${environment.apiUrl}/auth/login`).flush({ data: step });
+      await expect(login).resolves.toEqual(step);
+      expect(service.authenticated()).toBe(false);
+    });
+
+    it('verifica el código y entrega la sesión sin abrirla todavía', async () => {
+      const service = TestBed.inject(AuthService);
+      const http = TestBed.inject(HttpTestingController);
+      const session = authSession(jwtExpiringIn(3_600));
+      const request = service.verifyMfa('c'.repeat(43), { code: '123456' });
+      const call = http.expectOne(`${environment.apiUrl}/auth/mfa/verificar`);
+      expect(call.request.body).toEqual({ challengeId: 'c'.repeat(43), code: '123456' });
+      call.flush({
+        data: { ...session, recoveryCodes: ['AAAA-BBBB-CCCC'], recoveryCodesRemaining: 3 },
+      });
+      const result = await request;
+      expect(result.session).toEqual(session);
+      expect(result.recoveryCodes).toEqual(['AAAA-BBBB-CCCC']);
+      expect(result.recoveryCodesRemaining).toBe(3);
+      expect(service.authenticated()).toBe(false);
+    });
+
+    it('acepta un código de recuperación como credencial', async () => {
+      const service = TestBed.inject(AuthService);
+      const http = TestBed.inject(HttpTestingController);
+      const request = service.verifyMfa('c'.repeat(43), { recoveryCode: 'AAAA-BBBB-CCCC' });
+      const call = http.expectOne(`${environment.apiUrl}/auth/mfa/verificar`);
+      expect(call.request.body).toEqual({
+        challengeId: 'c'.repeat(43),
+        recoveryCode: 'AAAA-BBBB-CCCC',
+      });
+      call.flush({ data: authSession(jwtExpiringIn(3_600)) });
+      await expect(request).resolves.toMatchObject({ recoveryCodes: undefined });
+    });
+
+    it('abre la sesión y navega al destino seguro al completar el ingreso', async () => {
+      const service = TestBed.inject(AuthService);
+      const session = authSession(jwtExpiringIn(3_600));
+      await service.completeLogin(session, 'https://externo.example.com');
+      expect(service.authenticated()).toBe(true);
+      expect(JSON.parse(sessionStorage.getItem(STORAGE_KEY)!)).toEqual(session);
+      expect(router.navigateByUrl).toHaveBeenCalledWith('/inicio');
+    });
+  });
 });
 
 function authSession(token: string): AuthSession {

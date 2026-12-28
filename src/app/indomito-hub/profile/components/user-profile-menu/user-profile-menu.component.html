@@ -119,6 +119,17 @@
           <span>Eliminar foto</span>
         </button>
       }
+      <button
+        pButton
+        type="button"
+        text
+        severity="secondary"
+        class="w-full justify-start!"
+        (click)="openSettings(profilePanel)"
+      >
+        <span class="icon-[tabler--settings] size-5" aria-hidden="true"></span>
+        <span>Configuración</span>
+      </button>
     </div>
 
     <div class="border-t border-line/75 pt-3 dark:border-line/55">
@@ -214,3 +225,6 @@
     </button>
   </ng-template>
 </p-dialog>
+@defer (when settingsVisible()) {
+  <app-account-settings-dialog [(visible)]="settingsVisible" />
+}

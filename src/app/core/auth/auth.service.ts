@@ -1,11 +1,20 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { DOCUMENT } from '@angular/common';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { safeLoginDestination } from './auth-navigation';
-import { ApiEnvelope, AuthAllowance, AuthPermission, AuthSession } from './auth.models';
+import { SILENT_HTTP_ERRORS } from '../http/request-context';
+import {
+  ApiEnvelope,
+  AuthAllowance,
+  AuthSession,
+  LoginResponse,
+  LoginStep,
+  MfaCompletion,
+  MfaCredential,
+} from './auth.models';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private static readonly storageKey = 'indomito.auth.session';
@@ -41,12 +50,43 @@ export class AuthService {
   constructor() {
     if (this.state()?.token) queueMicrotask(() => void this.refreshPermissions());
   }
-  async login(login: string, password: string, returnUrl?: string): Promise<void> {
-    const session = await firstValueFrom(
+  /**
+   * Valida la clave. Con sesión abierta navega al destino y devuelve `null`; si la cuenta necesita un
+   * segundo factor devuelve el paso pendiente y no abre sesión. Los errores se resuelven en la página.
+   */
+  async login(login: string, password: string, returnUrl?: string): Promise<LoginStep | null> {
+    const response = await firstValueFrom(
       this.http
-        .post<ApiEnvelope<AuthSession>>(`${environment.apiUrl}/auth/login`, { login, password })
+        .post<ApiEnvelope<LoginResponse>>(
+          `${environment.apiUrl}/auth/login`,
+          { login, password },
+          { context: new HttpContext().set(SILENT_HTTP_ERRORS, true) },
+        )
         .pipe(map((x) => x.data)),
     );
+    if ('step' in response) return response;
+    await this.completeLogin(response, returnUrl);
+    return null;
+  }
+  /**
+   * Valida el segundo factor. No abre la sesión: la página decide cuándo, porque al activar el TOTP
+   * debe mostrar antes los códigos de recuperación, que no se vuelven a entregar.
+   */
+  async verifyMfa(challengeId: string, credential: MfaCredential): Promise<MfaCompletion> {
+    const data = await firstValueFrom(
+      this.http
+        .post<ApiEnvelope<AuthSession & Omit<MfaCompletion, 'session'>>>(
+          `${environment.apiUrl}/auth/mfa/verificar`,
+          { challengeId, ...credential },
+          { context: new HttpContext().set(SILENT_HTTP_ERRORS, true) },
+        )
+        .pipe(map((x) => x.data)),
+    );
+    const { recoveryCodes, recoveryCodesRemaining, ...session } = data;
+    return { session, recoveryCodes, recoveryCodesRemaining };
+  }
+  /** Abre la sesión y navega al destino seguro. */
+  async completeLogin(session: AuthSession, returnUrl?: string): Promise<void> {
     this.setSession(session);
     await this.router.navigateByUrl(safeLoginDestination(returnUrl));
   }

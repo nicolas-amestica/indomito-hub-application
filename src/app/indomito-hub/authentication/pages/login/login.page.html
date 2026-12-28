@@ -14,44 +14,127 @@
       class="h-14 w-auto"
     />
     <p class="mt-10 text-xs font-bold uppercase tracking-[.25em] text-brand">Acceso ejecutivo</p>
-    <h1 class="mt-3 text-3xl font-semibold tracking-tight text-white">Bienvenido a Indómito Hub</h1>
-    <p class="mt-2 text-sm leading-6 text-white/55">Ingresa con tu RUT o correo corporativo.</p>
-    <form class="mt-8 grid gap-5" [formGroup]="form" (ngSubmit)="submit()">
-      <label class="grid gap-2 text-sm font-semibold text-white/80" for="login-identifier"
-        >RUT o correo<input
-          pInputText
-          id="login-identifier"
-          formControlName="login"
-          autocomplete="username"
-          placeholder="RUT o correo corporativo"
-          class="w-full" /></label
-      ><label class="grid gap-2 text-sm font-semibold text-white/80" for="login-password"
-        >Clave<input
-          pInputText
-          id="login-password"
-          type="password"
-          formControlName="password"
-          autocomplete="current-password"
-          placeholder="Ingresa tu clave"
-          class="w-full"
-      /></label>
-      <a
-        routerLink="/recuperar-clave"
-        class="justify-self-end text-sm font-semibold text-brand hover:underline"
-        >¿Olvidaste tu clave?</a
-      >
-      @if (error()) {
-        <p-message severity="error" role="alert">{{ error() }}</p-message>
+    <h1 class="mt-3 text-3xl font-semibold tracking-tight text-white">{{ copy().title }}</h1>
+    <p class="mt-2 text-sm leading-6 text-white/55">{{ copy().description }}</p>
+    @switch (view()) {
+      @case ('credentials') {
+        <form class="mt-8 grid gap-5" [formGroup]="form" (ngSubmit)="submit()">
+          <label class="grid gap-2 text-sm font-semibold text-white/80" for="login-identifier"
+            >RUT o correo<input
+              pInputText
+              id="login-identifier"
+              formControlName="login"
+              autocomplete="username"
+              placeholder="RUT o correo corporativo"
+              class="w-full" /></label
+          ><label class="grid gap-2 text-sm font-semibold text-white/80" for="login-password"
+            >Clave<input
+              pInputText
+              id="login-password"
+              type="password"
+              formControlName="password"
+              autocomplete="current-password"
+              placeholder="Ingresa tu clave"
+              class="w-full"
+          /></label>
+          <a
+            routerLink="/recuperar-clave"
+            class="justify-self-end text-sm font-semibold text-brand hover:underline"
+            >¿Olvidaste tu clave?</a
+          >
+          @if (error()) {
+            <p-message severity="error" role="alert">{{ error() }}</p-message>
+          }
+          <button
+            pButton
+            type="submit"
+            [disabled]="form.invalid || loading()"
+            [loading]="loading()"
+            class="mt-2 w-full"
+          >
+            Ingresar
+          </button>
+        </form>
       }
-      <button
-        pButton
-        type="submit"
-        [disabled]="form.invalid || loading()"
-        [loading]="loading()"
-        class="mt-2 w-full"
-      >
-        Ingresar
-      </button>
-    </form>
+      @case ('mfa') {
+        <form class="mt-8 grid gap-5 text-white" (ngSubmit)="verify()" novalidate>
+          @if (useRecoveryCode()) {
+            <label class="grid gap-2 text-sm font-semibold text-white/80" for="login-recovery-code"
+              >Código de recuperación<input
+                pInputText
+                id="login-recovery-code"
+                name="recoveryCode"
+                [ngModel]="recoveryCode()"
+                (ngModelChange)="recoveryCode.set($event)"
+                autocomplete="off"
+                autocapitalize="characters"
+                maxlength="20"
+                placeholder="XXXX-XXXX-XXXX"
+                class="w-full"
+            /></label>
+          } @else {
+            <div class="grid gap-2" role="group" aria-labelledby="login-code-label">
+              <span class="text-sm font-semibold text-white/80" id="login-code-label"
+                >Código de verificación</span
+              >
+              <p-inputotp
+                [length]="codeLength"
+                [integerOnly]="true"
+                [autofocus]="true"
+                [ngModel]="code()"
+                (ngModelChange)="code.set($event ?? '')"
+                [ngModelOptions]="{ standalone: true }"
+              />
+            </div>
+          }
+          @if (error()) {
+            <p-message severity="error" role="alert">{{ error() }}</p-message>
+          }
+          <button
+            pButton
+            type="submit"
+            class="w-full"
+            [disabled]="!canVerify()"
+            [loading]="loading()"
+          >
+            Verificar
+          </button>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button pButton type="button" [text]="true" size="small" (click)="toggleRecoveryCode()">
+              {{ useRecoveryCode() ? 'Usar código de la app' : 'Usar un código de recuperación' }}
+            </button>
+            <button pButton type="button" [text]="true" size="small" (click)="backToCredentials()">
+              Volver
+            </button>
+          </div>
+        </form>
+      }
+      @case ('mfa-setup') {
+        @if (setup(); as pending) {
+          <div class="mt-8 grid gap-4 text-white">
+            <app-mfa-setup
+              [otpauthUri]="pending.otpauthUri"
+              [secret]="pending.secret"
+              [submitting]="loading()"
+              [error]="error()"
+              submitLabel="Activar e ingresar"
+              (confirmed)="confirmSetup($event)"
+            />
+            <button pButton type="button" [text]="true" size="small" (click)="backToCredentials()">
+              Volver
+            </button>
+          </div>
+        }
+      }
+      @case ('recovery-codes') {
+        <div class="mt-8 text-white">
+          <app-recovery-codes
+            [codes]="recoveryCodes()"
+            continueLabel="Continuar a Indómito Hub"
+            (acknowledged)="continueToApp()"
+          />
+        </div>
+      }
+    }
   </section>
 </main>

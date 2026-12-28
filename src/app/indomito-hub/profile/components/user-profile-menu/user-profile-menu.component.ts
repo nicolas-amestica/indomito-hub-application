@@ -25,10 +25,12 @@ import {
 } from '../../constants/profile-photo.constants';
 import { prepareProfileImage } from '../../fn/prepare-profile-image';
 import { ProfilePhotoService } from '../../services/profile-photo.service';
+import { AccountSettingsDialogComponent } from '../account-settings-dialog/account-settings-dialog.component';
 
 @Component({
   selector: 'app-user-profile-menu',
   imports: [
+    AccountSettingsDialogComponent,
     ButtonDirective,
     Dialog,
     FileUpload,
@@ -49,6 +51,7 @@ export class UserProfileMenuComponent {
   readonly preparing = signal(false);
   readonly deleting = signal(false);
   readonly cropVisible = signal(false);
+  readonly settingsVisible = signal(false);
   readonly cropX = signal(50);
   readonly cropY = signal(50);
   readonly cropZoom = signal(1);
@@ -153,6 +156,12 @@ export class UserProfileMenuComponent {
   cancelCrop(): void {
     this.cropVisible.set(false);
     this.releaseSourceImage();
+  }
+
+  /** Cierra el menú y abre el diálogo de configuración de la cuenta. */
+  openSettings(profilePanel: Popover): void {
+    profilePanel.hide();
+    this.settingsVisible.set(true);
   }
 
   async deletePhoto(): Promise<void> {

@@ -1,0 +1,232 @@
+<section class="grid gap-5" aria-labelledby="mfa-settings-title">
+  <header class="flex items-start gap-3">
+    <span class="icon-[tabler--shield-lock] mt-0.5 size-6 shrink-0" aria-hidden="true"></span>
+    <div class="min-w-0">
+      <h3 id="mfa-settings-title" class="text-base font-semibold text-ink">
+        Verificación en dos pasos
+      </h3>
+      <p class="mt-1 text-sm text-muted">
+        Además de tu clave, te pediremos un código de 6 dígitos de una app autenticadora como Google
+        Authenticator, Authy o 1Password. Protege tu cuenta aunque alguien conozca tu clave.
+      </p>
+    </div>
+  </header>
+
+  @if (store.loading()) {
+    <div class="flex justify-center py-8">
+      <p-progress-spinner
+        ariaLabel="Cargando configuración de seguridad"
+        strokeWidth="5"
+        [style]="{ width: '2rem', height: '2rem' }"
+      />
+    </div>
+  } @else if (store.loadError()) {
+    <p-message severity="error" role="alert">{{ store.loadError() }}</p-message>
+    <button pButton type="button" severity="secondary" [outlined]="true" (click)="store.load()">
+      <span class="icon-[tabler--refresh] size-4" aria-hidden="true"></span><span>Reintentar</span>
+    </button>
+  } @else if (store.status(); as status) {
+    @switch (store.view()) {
+      @case ('overview') {
+        <div
+          class="grid gap-3 rounded-xl border border-line/75 p-4 dark:border-line/55"
+          aria-live="polite"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-semibold text-ink">Estado</span>
+            <p-tag
+              [severity]="status.enabled ? 'success' : 'secondary'"
+              [value]="status.enabled ? 'Activada' : 'Desactivada'"
+            />
+          </div>
+          @if (status.enabled) {
+            @if (status.enrolledAt) {
+              <p class="text-sm text-muted">
+                Activa desde el {{ status.enrolledAt | date: 'dd-MM-yyyy' }}.
+              </p>
+            }
+            <p class="text-sm text-muted">
+              Códigos de recuperación disponibles:
+              <strong class="text-ink">{{ status.recoveryCodesRemaining }}</strong>
+            </p>
+            @if (lowRecoveryCodes()) {
+              <p-message severity="warn">
+                Te quedan pocos códigos de recuperación. Genera un juego nuevo.
+              </p-message>
+            }
+          } @else {
+            <p class="text-sm text-muted">
+              Tu cuenta hoy se protege solo con tu clave. Actívala para sumar un segundo paso.
+            </p>
+          }
+        </div>
+
+        @if (status.enabled) {
+          <div class="grid gap-2 min-[480px]:grid-cols-2">
+            <button
+              pButton
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              [loading]="store.submitting()"
+              (click)="store.beginSetup()"
+            >
+              <span class="icon-[tabler--device-mobile] size-4" aria-hidden="true"></span
+              ><span>Cambiar dispositivo</span>
+            </button>
+            <button
+              pButton
+              type="button"
+              severity="secondary"
+              [outlined]="true"
+              (click)="open('regenerate')"
+            >
+              <span class="icon-[tabler--key] size-4" aria-hidden="true"></span
+              ><span>Regenerar códigos</span>
+            </button>
+          </div>
+          @if (status.canDisable) {
+            <button
+              pButton
+              type="button"
+              severity="danger"
+              [outlined]="true"
+              class="w-full"
+              (click)="open('disable')"
+            >
+              <span class="icon-[tabler--shield-off] size-4" aria-hidden="true"></span
+              ><span>Desactivar verificación en dos pasos</span>
+            </button>
+          } @else {
+            <p class="text-xs text-muted">
+              La verificación en dos pasos es obligatoria en Indómito Hub y no se puede desactivar.
+            </p>
+          }
+        } @else {
+          <button
+            pButton
+            type="button"
+            class="w-full"
+            [loading]="store.submitting()"
+            (click)="store.beginSetup()"
+          >
+            <span class="icon-[tabler--shield-check] size-4" aria-hidden="true"></span
+            ><span>Activar verificación en dos pasos</span>
+          </button>
+        }
+        @if (store.error()) {
+          <p-message severity="error" role="alert">{{ store.error() }}</p-message>
+        }
+      }
+
+      @case ('setup') {
+        @if (store.setup(); as setup) {
+          <app-mfa-setup
+            [otpauthUri]="setup.otpauthUri"
+            [secret]="setup.secret"
+            [requireCurrentCode]="store.replacing()"
+            [submitting]="store.submitting()"
+            [error]="store.error()"
+            [submitLabel]="store.replacing() ? 'Confirmar cambio' : 'Confirmar y activar'"
+            (confirmed)="confirmSetup($event)"
+          />
+        }
+        <button pButton type="button" severity="secondary" [text]="true" (click)="back()">
+          Cancelar
+        </button>
+      }
+
+      @case ('recovery-codes') {
+        <app-recovery-codes
+          [codes]="store.recoveryCodes()"
+          continueLabel="Listo"
+          (acknowledged)="back()"
+        />
+      }
+
+      @case ('regenerate') {
+        <form class="grid gap-4" (ngSubmit)="regenerate()" novalidate>
+          <div class="grid gap-2" role="group" aria-labelledby="regenerate-code-label">
+            <span class="text-sm font-semibold text-ink" id="regenerate-code-label"
+              >Código de tu app autenticadora</span
+            >
+            <p class="text-sm text-muted">
+              Al generar un juego nuevo, los códigos de recuperación anteriores dejan de funcionar.
+            </p>
+            <p-inputotp
+              [length]="codeLength"
+              [integerOnly]="true"
+              [ngModel]="code()"
+              (ngModelChange)="code.set($event ?? '')"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </div>
+          @if (store.error()) {
+            <p-message severity="error" role="alert">{{ store.error() }}</p-message>
+          }
+          <div class="grid gap-2 min-[480px]:grid-cols-2">
+            <button pButton type="button" severity="secondary" [outlined]="true" (click)="back()">
+              Cancelar
+            </button>
+            <button
+              pButton
+              type="submit"
+              [disabled]="!canRegenerate()"
+              [loading]="store.submitting()"
+            >
+              Generar códigos nuevos
+            </button>
+          </div>
+        </form>
+      }
+
+      @case ('disable') {
+        <form class="grid gap-4" (ngSubmit)="disable()" novalidate>
+          <p-message severity="warn">
+            Sin la verificación en dos pasos, tu cuenta quedará protegida solo por tu clave.
+          </p-message>
+          <label class="grid gap-2 text-sm font-semibold text-ink" for="disable-password"
+            >Tu clave<input
+              pInputText
+              id="disable-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              class="w-full"
+              [ngModel]="password()"
+              (ngModelChange)="password.set($event)"
+          /></label>
+          <div class="grid gap-2" role="group" aria-labelledby="disable-code-label">
+            <span class="text-sm font-semibold text-ink" id="disable-code-label"
+              >Código de tu app autenticadora</span
+            >
+            <p-inputotp
+              [length]="codeLength"
+              [integerOnly]="true"
+              [ngModel]="code()"
+              (ngModelChange)="code.set($event ?? '')"
+              [ngModelOptions]="{ standalone: true }"
+            />
+          </div>
+          @if (store.error()) {
+            <p-message severity="error" role="alert">{{ store.error() }}</p-message>
+          }
+          <div class="grid gap-2 min-[480px]:grid-cols-2">
+            <button pButton type="button" severity="secondary" [outlined]="true" (click)="back()">
+              Cancelar
+            </button>
+            <button
+              pButton
+              type="submit"
+              severity="danger"
+              [disabled]="!canDisable()"
+              [loading]="store.submitting()"
+            >
+              Desactivar
+            </button>
+          </div>
+        </form>
+      }
+    }
+  }
+</section>

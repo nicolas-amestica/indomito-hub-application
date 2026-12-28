@@ -1,0 +1,21 @@
+<p-dialog
+  header="Configuración"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="true"
+  [dismissableMask]="false"
+  [visible]="visible()"
+  appendTo="body"
+  [baseZIndex]="1200"
+  [style]="{ width: 'min(36rem, calc(100vw - 1rem))' }"
+  styleClass="border-line/75! dark:border-line/55!"
+  (visibleChange)="visible.set($event)"
+>
+  <!-- El contenido se crea solo con el diálogo abierto: al cerrarlo se descartan secretos pendientes y códigos. -->
+  @if (visible()) {
+    <div class="grid gap-6">
+      <app-mfa-settings />
+    </div>
+  }
+</p-dialog>
