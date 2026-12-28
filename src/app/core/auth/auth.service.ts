@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { safeLoginDestination } from './auth-navigation';
+import type { PasskeyRequestOptionsJson } from '../../shared/mfa/interfaces/passkey.interface';
 import { SILENT_HTTP_ERRORS } from '../http/request-context';
 import {
   ApiEnvelope,
@@ -26,6 +27,14 @@ export class AuthService {
   readonly session = this.state.asReadonly();
   readonly authenticated = computed(() => !!this.state()?.token);
   readonly user = computed(() => this.state()?.user ?? null);
+  /**
+   * Falso solo cuando el servidor informó que la cuenta no tiene TOTP ni llaves de acceso. Si no hay dato
+   * (sesión antigua) se asume verdadero para no mostrar un aviso que podría ser falso.
+   */
+  readonly hasSecondFactor = computed(() => {
+    const security = this.state()?.security;
+    return security ? security.totp || security.passkeys > 0 : true;
+  });
   readonly permissions = computed(() => this.state()?.permissions ?? []);
   readonly modules = computed(() => {
     const permissions = this.permissions();
@@ -84,6 +93,18 @@ export class AuthService {
     );
     const { recoveryCodes, recoveryCodesRemaining, ...session } = data;
     return { session, recoveryCodes, recoveryCodesRemaining };
+  }
+  /** Pide al servidor las opciones para firmar con una llave de acceso durante el inicio de sesión. */
+  async passkeyOptions(challengeId: string): Promise<PasskeyRequestOptionsJson> {
+    return firstValueFrom(
+      this.http
+        .post<ApiEnvelope<PasskeyRequestOptionsJson>>(
+          `${environment.apiUrl}/auth/mfa/passkey/opciones`,
+          { challengeId },
+          { context: new HttpContext().set(SILENT_HTTP_ERRORS, true) },
+        )
+        .pipe(map((x) => x.data)),
+    );
   }
   /** Abre la sesión y navega al destino seguro. */
   async completeLogin(session: AuthSession, returnUrl?: string): Promise<void> {

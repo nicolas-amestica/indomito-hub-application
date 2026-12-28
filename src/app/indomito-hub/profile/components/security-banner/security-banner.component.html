@@ -1,0 +1,39 @@
+@if (visible()) {
+  <div
+    role="region"
+    aria-label="Seguridad de la cuenta"
+    class="w-full border-b border-night/15 bg-brand text-night"
+  >
+    <div
+      class="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:px-8"
+    >
+      <span
+        class="icon-[tabler--shield-lock] hidden size-5 shrink-0 sm:block"
+        aria-hidden="true"
+      ></span>
+      <p class="min-w-0 flex-1 basis-64 text-sm font-medium">{{ copy.message }}</p>
+      <div class="flex items-center gap-2">
+        <button
+          pButton
+          type="button"
+          size="small"
+          class="bg-night! border-night! text-white! hover:bg-graphite!"
+          (click)="configure()"
+        >
+          {{ copy.action }}
+        </button>
+        <button
+          pButton
+          type="button"
+          size="small"
+          [text]="true"
+          class="text-night! hover:bg-night/10!"
+          [attr.aria-label]="copy.dismiss"
+          (click)="dismiss()"
+        >
+          <span class="icon-[tabler--x] size-4" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+}

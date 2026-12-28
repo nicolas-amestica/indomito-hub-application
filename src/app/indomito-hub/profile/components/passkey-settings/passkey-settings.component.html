@@ -1,0 +1,173 @@
+<section class="grid grid-cols-[minmax(0,1fr)] gap-5" aria-labelledby="passkey-settings-title">
+  <header class="flex items-start gap-3">
+    <span class="icon-[tabler--fingerprint] mt-0.5 size-6 shrink-0" aria-hidden="true"></span>
+    <div class="min-w-0">
+      <h3 id="passkey-settings-title" class="text-base font-semibold text-ink">Llaves de acceso</h3>
+      <p class="mt-1 text-sm text-muted">
+        Confirma tu ingreso con la huella, el rostro o el PIN de tu teléfono o computador, sin
+        escribir códigos. Las llaves solo funcionan en el sitio real de Indómito Hub.
+      </p>
+    </div>
+  </header>
+
+  @if (!store.supported()) {
+    <p-message severity="warn" role="status">
+      Este navegador o dispositivo no permite usar llaves de acceso. Prueba con un navegador
+      actualizado.
+    </p-message>
+  }
+
+  @if (store.loading()) {
+    <div class="flex justify-center py-6">
+      <p-progress-spinner
+        ariaLabel="Cargando llaves de acceso"
+        strokeWidth="5"
+        [style]="{ width: '2rem', height: '2rem' }"
+      />
+    </div>
+  } @else if (store.loadError()) {
+    <p-message severity="error" role="alert">{{ store.loadError() }}</p-message>
+    <button pButton type="button" severity="secondary" [outlined]="true" (click)="store.load()">
+      <span class="icon-[tabler--refresh] size-4" aria-hidden="true"></span><span>Reintentar</span>
+    </button>
+  } @else {
+    @switch (store.view()) {
+      @case ('list') {
+        @if (store.passkeys().length === 0) {
+          <p class="rounded-xl border border-line/75 p-4 text-sm text-muted dark:border-line/55">
+            Aún no tienes llaves de acceso. Puedes usarlas junto con tu clave, o en lugar del código
+            de tu app autenticadora.
+          </p>
+        } @else {
+          <ul
+            class="grid grid-cols-[minmax(0,1fr)] gap-2"
+            aria-label="Llaves de acceso registradas"
+          >
+            @for (passkey of store.passkeys(); track passkey.id) {
+              <li
+                class="flex flex-wrap items-center gap-3 rounded-xl border border-line/75 p-3 dark:border-line/55"
+              >
+                <span class="icon-[tabler--key] size-5 shrink-0" aria-hidden="true"></span>
+                <div class="min-w-0 flex-1">
+                  <p class="truncate text-sm font-semibold text-ink">{{ passkey.name }}</p>
+                  <p class="text-xs text-muted">
+                    Agregada el {{ passkey.createdAt | date: 'dd-MM-yyyy' }}
+                    @if (passkey.lastUsedAt) {
+                      · Último uso {{ passkey.lastUsedAt | date: 'dd-MM-yyyy' }}
+                    } @else {
+                      · Sin usar
+                    }
+                  </p>
+                </div>
+                <button
+                  pButton
+                  type="button"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  [attr.aria-label]="'Eliminar ' + passkey.name"
+                  (click)="openRemove(passkey.id)"
+                >
+                  <span class="icon-[tabler--trash] size-4" aria-hidden="true"></span
+                  ><span>Eliminar</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        <button
+          pButton
+          type="button"
+          class="w-full"
+          [disabled]="!store.supported()"
+          (click)="openAdd()"
+        >
+          <span class="icon-[tabler--plus] size-4" aria-hidden="true"></span
+          ><span>Agregar llave de acceso</span>
+        </button>
+        @if (store.error()) {
+          <p-message severity="error" role="alert">{{ store.error() }}</p-message>
+        }
+      }
+
+      @case ('add') {
+        <form class="grid gap-4" (ngSubmit)="register()" novalidate>
+          <label class="grid gap-2 text-sm font-semibold text-ink" for="passkey-name"
+            >Nombre (opcional)<input
+              pInputText
+              id="passkey-name"
+              name="passkeyName"
+              maxlength="40"
+              autocomplete="off"
+              placeholder="Ej.: Mi teléfono"
+              class="w-full"
+              [ngModel]="name()"
+              (ngModelChange)="name.set($event)"
+          /></label>
+          <label class="grid gap-2 text-sm font-semibold text-ink" for="passkey-password"
+            >Tu clave<input
+              pInputText
+              id="passkey-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              class="w-full"
+              [ngModel]="password()"
+              (ngModelChange)="password.set($event)"
+          /></label>
+          <p class="text-xs text-muted">
+            Por seguridad confirmamos tu clave. Luego tu dispositivo te pedirá huella, rostro o PIN
+            para crear la llave.
+          </p>
+          @if (store.error()) {
+            <p-message severity="error" role="alert">{{ store.error() }}</p-message>
+          }
+          <div class="grid gap-2 min-[480px]:grid-cols-2">
+            <button pButton type="button" severity="secondary" [outlined]="true" (click)="back()">
+              Cancelar
+            </button>
+            <button pButton type="submit" [disabled]="!canSubmit()" [loading]="store.submitting()">
+              Continuar
+            </button>
+          </div>
+        </form>
+      }
+
+      @case ('remove') {
+        <form class="grid gap-4" (ngSubmit)="remove()" novalidate>
+          <p-message severity="warn">
+            Vas a eliminar «{{ store.target()?.name }}». Ya no podrás usarla para ingresar.
+          </p-message>
+          <label class="grid gap-2 text-sm font-semibold text-ink" for="passkey-remove-password"
+            >Tu clave<input
+              pInputText
+              id="passkey-remove-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              class="w-full"
+              [ngModel]="password()"
+              (ngModelChange)="password.set($event)"
+          /></label>
+          @if (store.error()) {
+            <p-message severity="error" role="alert">{{ store.error() }}</p-message>
+          }
+          <div class="grid gap-2 min-[480px]:grid-cols-2">
+            <button pButton type="button" severity="secondary" [outlined]="true" (click)="back()">
+              Cancelar
+            </button>
+            <button
+              pButton
+              type="submit"
+              severity="danger"
+              [disabled]="!canSubmit()"
+              [loading]="store.submitting()"
+            >
+              Eliminar
+            </button>
+          </div>
+        </form>
+      }
+    }
+  }
+</section>

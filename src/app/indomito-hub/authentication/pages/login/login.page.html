@@ -57,58 +57,103 @@
         </form>
       }
       @case ('mfa') {
-        <form class="mt-8 grid gap-5 text-white" (ngSubmit)="verify()" novalidate>
-          @if (useRecoveryCode()) {
-            <label class="grid gap-2 text-sm font-semibold text-white/80" for="login-recovery-code"
-              >Código de recuperación<input
-                pInputText
-                id="login-recovery-code"
-                name="recoveryCode"
-                [ngModel]="recoveryCode()"
-                (ngModelChange)="recoveryCode.set($event)"
-                autocomplete="off"
-                autocapitalize="characters"
-                maxlength="20"
-                placeholder="XXXX-XXXX-XXXX"
-                class="w-full"
-            /></label>
-          } @else {
-            <div class="grid gap-2" role="group" aria-labelledby="login-code-label">
-              <span class="text-sm font-semibold text-white/80" id="login-code-label"
-                >Código de verificación</span
-              >
-              <p-inputotp
-                [length]="codeLength"
-                [integerOnly]="true"
-                [autofocus]="true"
-                [ngModel]="code()"
-                (ngModelChange)="code.set($event ?? '')"
-                [ngModelOptions]="{ standalone: true }"
-                appOtpPaste
-              />
+        <div class="mt-8 grid gap-5 text-white">
+          @if (canUsePasskey()) {
+            <button
+              pButton
+              type="button"
+              class="w-full"
+              [disabled]="loading()"
+              [loading]="loading()"
+              (click)="usePasskey()"
+            >
+              <span class="icon-[tabler--fingerprint] size-5" aria-hidden="true"></span
+              ><span>Usar llave de acceso</span>
+            </button>
+            <p class="-mt-2 text-center text-xs text-white/55">
+              Tu dispositivo te pedirá huella, rostro o PIN.
+            </p>
+          } @else if (passkeyUnavailable()) {
+            <p-message severity="warn" role="status">
+              Tu cuenta tiene una llave de acceso, pero este navegador no puede usarla.
+              @if (canUseTotp()) {
+                Ingresa el código de tu app autenticadora.
+              }
+            </p-message>
+          }
+          @if (canUsePasskey() && canUseTotp()) {
+            <div class="flex items-center gap-3 text-xs text-white/45" aria-hidden="true">
+              <span class="h-px flex-1 bg-white/15"></span>o con un código<span
+                class="h-px flex-1 bg-white/15"
+              ></span>
             </div>
+          }
+          @if (canUseTotp()) {
+            <form class="grid gap-5" (ngSubmit)="verify()" novalidate>
+              @if (useRecoveryCode()) {
+                <label
+                  class="grid gap-2 text-sm font-semibold text-white/80"
+                  for="login-recovery-code"
+                  >Código de recuperación<input
+                    pInputText
+                    id="login-recovery-code"
+                    name="recoveryCode"
+                    [ngModel]="recoveryCode()"
+                    (ngModelChange)="recoveryCode.set($event)"
+                    autocomplete="off"
+                    autocapitalize="characters"
+                    maxlength="20"
+                    placeholder="XXXX-XXXX-XXXX"
+                    class="w-full"
+                /></label>
+              } @else {
+                <div class="grid gap-2" role="group" aria-labelledby="login-code-label">
+                  <span class="text-sm font-semibold text-white/80" id="login-code-label"
+                    >Código de verificación</span
+                  >
+                  <p-inputotp
+                    [length]="codeLength"
+                    [integerOnly]="true"
+                    [autofocus]="!canUsePasskey()"
+                    [ngModel]="code()"
+                    (ngModelChange)="code.set($event ?? '')"
+                    [ngModelOptions]="{ standalone: true }"
+                    appOtpPaste
+                  />
+                </div>
+              }
+              <button
+                pButton
+                type="submit"
+                class="w-full"
+                [outlined]="canUsePasskey()"
+                [disabled]="!canVerify()"
+                [loading]="loading()"
+              >
+                Verificar
+              </button>
+            </form>
           }
           @if (error()) {
             <p-message severity="error" role="alert">{{ error() }}</p-message>
           }
-          <button
-            pButton
-            type="submit"
-            class="w-full"
-            [disabled]="!canVerify()"
-            [loading]="loading()"
-          >
-            Verificar
-          </button>
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <button pButton type="button" [text]="true" size="small" (click)="toggleRecoveryCode()">
-              {{ useRecoveryCode() ? 'Usar código de la app' : 'Usar un código de recuperación' }}
-            </button>
+            @if (canUseTotp()) {
+              <button
+                pButton
+                type="button"
+                [text]="true"
+                size="small"
+                (click)="toggleRecoveryCode()"
+              >
+                {{ useRecoveryCode() ? 'Usar código de la app' : 'Usar un código de recuperación' }}
+              </button>
+            }
             <button pButton type="button" [text]="true" size="small" (click)="backToCredentials()">
               Volver
             </button>
           </div>
-        </form>
+        </div>
       }
       @case ('mfa-setup') {
         @if (setup(); as pending) {

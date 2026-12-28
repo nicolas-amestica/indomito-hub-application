@@ -18,4 +18,8 @@ export const MFA_ERROR_MESSAGES: Readonly<Record<string, string>> = {
   MFA_REQUIRED: 'La verificación en dos pasos es obligatoria y no se puede desactivar.',
   VALIDATION_ERROR: 'Revisa los datos ingresados.',
   UNAUTHORIZED: 'Tu sesión no es válida. Vuelve a iniciar sesión.',
+  INVALID_PASSKEY: 'No pudimos validar la llave de acceso. Inténtalo nuevamente.',
+  PASSKEY_LIMIT: 'Alcanzaste el máximo de llaves de acceso. Elimina una para agregar otra.',
+  NO_PASSKEY: 'Esta cuenta no tiene llaves de acceso registradas.',
+  NOT_FOUND: 'La llave de acceso ya no existe.',
 };

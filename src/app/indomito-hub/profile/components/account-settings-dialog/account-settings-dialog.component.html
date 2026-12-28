@@ -14,8 +14,10 @@
 >
   <!-- El contenido se crea solo con el diálogo abierto: al cerrarlo se descartan secretos pendientes y códigos. -->
   @if (visible()) {
-    <div class="grid gap-6">
+    <div class="grid grid-cols-[minmax(0,1fr)] gap-6">
       <app-mfa-settings />
+      <hr class="border-line/75 dark:border-line/55" />
+      <app-passkey-settings />
     </div>
   }
 </p-dialog>

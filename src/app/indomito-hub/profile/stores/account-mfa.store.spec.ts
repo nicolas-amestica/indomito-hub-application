@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
+import { AuthService } from '../../../core/auth/auth.service';
 import type { MfaStatus } from '../../../shared/mfa/interfaces/mfa.interface';
 import { AccountMfaStore } from './account-mfa.store';
 
@@ -21,12 +22,19 @@ const active: MfaStatus = {
 };
 
 describe('AccountMfaStore', () => {
+  const auth = { refreshPermissions: vi.fn().mockResolvedValue(undefined) };
   let store: AccountMfaStore;
   let http: HttpTestingController;
 
   beforeEach(() => {
+    auth.refreshPermissions.mockClear();
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting(), AccountMfaStore],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        AccountMfaStore,
+        { provide: AuthService, useValue: auth },
+      ],
     });
     store = TestBed.inject(AccountMfaStore);
     http = TestBed.inject(HttpTestingController);
@@ -57,7 +65,10 @@ describe('AccountMfaStore', () => {
     const load = store.load();
     http
       .expectOne(base)
-      .flush({ error: { code: 'X', message: 'detalle interno' } }, { status: 500, statusText: 'x' });
+      .flush(
+        { error: { code: 'X', message: 'detalle interno' } },
+        { status: 500, statusText: 'x' },
+      );
     await load;
     expect(store.status()).toBeNull();
     expect(store.loadError()).toBe('No pudimos cargar tu configuración de seguridad.');
@@ -103,7 +114,9 @@ describe('AccountMfaStore', () => {
   it('un código inválido deja el error en pantalla y conserva el secreto pendiente', async () => {
     store.status.set(inactive);
     const start = store.beginSetup();
-    http.expectOne(`${base}/inicio`).flush({ data: { otpauthUri: 'u', secret: 'S', expiresIn: 600 } });
+    http
+      .expectOne(`${base}/inicio`)
+      .flush({ data: { otpauthUri: 'u', secret: 'S', expiresIn: 600 } });
     await start;
     const confirm = store.confirmSetup({ code: '000000' });
     await flushed(confirm, `${base}/confirmacion`, { code: 'INVALID_MFA_CODE', message: 'x' }, 400);
@@ -141,7 +154,9 @@ describe('AccountMfaStore', () => {
     store.status.set({ ...active, policy: 'required', canDisable: false });
     const disable = store.disable('mi-clave-123', '123456');
     await flushed(disable, `${base}/desactivacion`, { code: 'MFA_REQUIRED', message: 'x' }, 403);
-    expect(store.error()).toBe('La verificación en dos pasos es obligatoria y no se puede desactivar.');
+    expect(store.error()).toBe(
+      'La verificación en dos pasos es obligatoria y no se puede desactivar.',
+    );
     expect(store.status()?.enabled).toBe(true);
   });
 
@@ -149,19 +164,50 @@ describe('AccountMfaStore', () => {
     store.status.set(inactive);
     const first = store.beginSetup();
     void store.beginSetup();
-    http.expectOne(`${base}/inicio`).flush({ data: { otpauthUri: 'u', secret: 'S', expiresIn: 600 } });
+    http
+      .expectOne(`${base}/inicio`)
+      .flush({ data: { otpauthUri: 'u', secret: 'S', expiresIn: 600 } });
     await first;
   });
 
   it('volver al resumen descarta el secreto pendiente y el error', async () => {
     store.status.set(inactive);
     const start = store.beginSetup();
-    http.expectOne(`${base}/inicio`).flush({ data: { otpauthUri: 'u', secret: 'S', expiresIn: 600 } });
+    http
+      .expectOne(`${base}/inicio`)
+      .flush({ data: { otpauthUri: 'u', secret: 'S', expiresIn: 600 } });
     await start;
     store.error.set('algo');
     store.backToOverview();
     expect(store.setup()).toBeNull();
     expect(store.error()).toBe('');
     expect(store.view()).toBe('overview');
+  });
+
+  it('al activar o desactivar el TOTP renueva la sesión para que el aviso de seguridad se actualice', async () => {
+    store.status.set(inactive);
+    const confirm = store.confirmSetup({ code: '123456' });
+    http
+      .expectOne(`${base}/confirmacion`)
+      .flush({ data: { status: active, recoveryCodes: ['X'] } });
+    await confirm;
+    expect(auth.refreshPermissions).toHaveBeenCalledTimes(1);
+
+    const disable = store.disable('mi-clave-123', '123456');
+    http.expectOne(`${base}/desactivacion`).flush({ data: inactive });
+    await disable;
+    expect(auth.refreshPermissions).toHaveBeenCalledTimes(2);
+  });
+
+  it('un error al confirmar no renueva la sesión', async () => {
+    const confirm = store.confirmSetup({ code: '000000' });
+    http
+      .expectOne(`${base}/confirmacion`)
+      .flush(
+        { error: { code: 'INVALID_MFA_CODE', message: 'x' } },
+        { status: 400, statusText: 'x' },
+      );
+    await confirm;
+    expect(auth.refreshPermissions).not.toHaveBeenCalled();
   });
 });

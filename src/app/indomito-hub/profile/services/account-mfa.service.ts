@@ -29,7 +29,11 @@ export class AccountMfaService {
   /** Genera el secreto pendiente. El factor vigente no cambia hasta confirmarlo. */
   start(): Promise<MfaSetupStart> {
     return this.send(
-      this.http.post<ApiEnvelope<MfaSetupStart>>(`${this.base}/inicio`, {}, { context: this.context() }),
+      this.http.post<ApiEnvelope<MfaSetupStart>>(
+        `${this.base}/inicio`,
+        {},
+        { context: this.context() },
+      ),
     );
   }
 

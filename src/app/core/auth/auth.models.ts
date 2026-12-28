@@ -1,3 +1,5 @@
+import type { PasskeyAssertionJson } from '../../shared/mfa/interfaces/passkey.interface';
+
 export interface AuthUser {
   id: string;
   name: string;
@@ -24,20 +26,33 @@ export interface AuthPermission {
   allowances: string[];
 }
 export type AuthAllowance = 'c' | 'r' | 'u' | 'd';
+/** Segundos factores activos de la cuenta, tal como los informa el servidor al abrir o renovar la sesión. */
+export interface AuthSecurity {
+  totp: boolean;
+  /** Cantidad de llaves de acceso registradas. */
+  passkeys: number;
+}
+
 export interface AuthSession {
   token: string;
   expiresIn: number;
   user: AuthUser;
   permissions: AuthPermission[];
+  /** Ausente en sesiones antiguas: en ese caso no se asume que falte un segundo factor. */
+  security?: AuthSecurity;
 }
 export interface ApiEnvelope<T> {
   data: T;
 }
 
 /** Segundo factor pendiente: la clave fue correcta y falta el código de la app autenticadora. */
+export type MfaMethod = 'passkey' | 'totp';
+
 export interface MfaChallenge {
   step: 'mfa';
   challengeId: string;
+  /** Métodos que la cuenta puede usar. Ausente en servidores anteriores: se asume solo TOTP. */
+  methods?: MfaMethod[];
 }
 
 /** Activación obligatoria: la cuenta aún no tiene TOTP y la política lo exige. */
@@ -64,4 +79,5 @@ export interface MfaCompletion {
 }
 
 /** Credencial del segundo factor: un código TOTP o un código de recuperación. */
-export type MfaCredential = { code: string } | { recoveryCode: string };
+export type MfaCredential =
+  { code: string } | { recoveryCode: string } | { passkey: PasskeyAssertionJson };

@@ -11,7 +11,10 @@ describe('MfaSetupComponent', () => {
   function create(requireCurrentCode = false) {
     fixture = TestBed.createComponent(MfaSetupComponent);
     component = fixture.componentInstance;
-    fixture.componentRef.setInput('otpauthUri', 'otpauth://totp/Indomito:op@example.com?secret=GEZD');
+    fixture.componentRef.setInput(
+      'otpauthUri',
+      'otpauth://totp/Indomito:op@example.com?secret=GEZD',
+    );
     fixture.componentRef.setInput('secret', 'GEZDGNBVGY3TQOJQ');
     fixture.componentRef.setInput('requireCurrentCode', requireCurrentCode);
     component.confirmed.subscribe(confirmed);
@@ -75,7 +78,10 @@ describe('MfaSetupComponent', () => {
   it('no permite confirmar mientras envía', () => {
     create();
     fixture.componentRef.setInput('submitting', true);
-    const state = component as unknown as { code: { set(value: string): void }; canSubmit(): boolean };
+    const state = component as unknown as {
+      code: { set(value: string): void };
+      canSubmit(): boolean;
+    };
     state.code.set('123456');
     expect(state.canSubmit()).toBe(false);
   });
@@ -84,9 +90,9 @@ describe('MfaSetupComponent', () => {
     create();
     fixture.componentRef.setInput('error', 'El código no es válido');
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent).toContain(
-      'El código no es válido',
-    );
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('[role="alert"]')?.textContent,
+    ).toContain('El código no es válido');
   });
 
   it('si no puede generar el QR lo informa y deja la clave manual disponible', async () => {

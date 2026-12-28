@@ -81,7 +81,9 @@ export class MfaSetupComponent {
       await this.document.defaultView?.navigator.clipboard.writeText(this.secret());
       this.notifications.success('Clave copiada.');
     } catch {
-      this.notifications.error('No fue posible copiar la clave. Selecciónala y cópiala manualmente.');
+      this.notifications.error(
+        'No fue posible copiar la clave. Selecciónala y cópiala manualmente.',
+      );
     }
   }
 }

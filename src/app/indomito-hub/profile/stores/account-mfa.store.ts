@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
+import { AuthService } from '../../../core/auth/auth.service';
 import { mfaErrorMessage } from '../../../shared/mfa/fn/mfa-error-message';
 import type {
   MfaSetupConfirmation,
@@ -15,6 +16,7 @@ import type { MfaView } from '../types/mfa-view.type';
 @Injectable()
 export class AccountMfaStore {
   private readonly api = inject(AccountMfaService);
+  private readonly auth = inject(AuthService);
 
   readonly status = signal<MfaStatus | null>(null);
   readonly view = signal<MfaView>('overview');
@@ -33,7 +35,9 @@ export class AccountMfaStore {
     try {
       this.status.set(await this.api.getStatus());
     } catch (error) {
-      this.loadError.set(mfaErrorMessage(error, 'No pudimos cargar tu configuración de seguridad.'));
+      this.loadError.set(
+        mfaErrorMessage(error, 'No pudimos cargar tu configuración de seguridad.'),
+      );
     } finally {
       this.loading.set(false);
     }
@@ -54,6 +58,7 @@ export class AccountMfaStore {
       this.setup.set(null);
       this.recoveryCodes.set(activation.recoveryCodes);
       this.view.set('recovery-codes');
+      void this.auth.refreshPermissions();
     });
   }
 
@@ -71,6 +76,7 @@ export class AccountMfaStore {
     await this.run(async () => {
       this.status.set(await this.api.disable(password, code));
       this.view.set('overview');
+      void this.auth.refreshPermissions();
     });
   }
 

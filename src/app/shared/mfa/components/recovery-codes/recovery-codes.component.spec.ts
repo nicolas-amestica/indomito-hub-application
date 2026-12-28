@@ -8,7 +8,10 @@ describe('RecoveryCodesComponent', () => {
 
   beforeEach(() => {
     acknowledged.mockClear();
-    TestBed.configureTestingModule({ imports: [RecoveryCodesComponent], providers: [MessageService] });
+    TestBed.configureTestingModule({
+      imports: [RecoveryCodesComponent],
+      providers: [MessageService],
+    });
     fixture = TestBed.createComponent(RecoveryCodesComponent);
     fixture.componentRef.setInput('codes', ['AAAA-BBBB-CCCC', 'DDDD-EEEE-FFFF']);
     fixture.componentInstance.acknowledged.subscribe(acknowledged);

@@ -1,4 +1,4 @@
-<section class="grid gap-5" aria-labelledby="mfa-settings-title">
+<section class="grid grid-cols-[minmax(0,1fr)] gap-5" aria-labelledby="mfa-settings-title">
   <header class="flex items-start gap-3">
     <span class="icon-[tabler--shield-lock] mt-0.5 size-6 shrink-0" aria-hidden="true"></span>
     <div class="min-w-0">
@@ -35,7 +35,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-sm font-semibold text-ink">Estado</span>
             <p-tag
-              [severity]="status.enabled ? 'success' : 'secondary'"
+              [severity]="status.enabled ? 'success' : 'contrast'"
               [value]="status.enabled ? 'Activada' : 'Desactivada'"
             />
           </div>

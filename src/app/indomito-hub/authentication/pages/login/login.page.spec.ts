@@ -5,29 +5,48 @@ import { MessageService } from 'primeng/api';
 import type { AuthSession, MfaCompletion } from '../../../../core/auth/auth.models';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { QR_GENERATOR } from '../../../../shared/mfa/fn/qr-generator';
+import {
+  PasskeyCancelledError,
+  PasskeyCeremonyService,
+} from '../../../../shared/mfa/services/passkey-ceremony.service';
 import { LoginPage } from './login.page';
 
 const challengeId = 'c'.repeat(43);
-const session = { token: 't', expiresIn: 3600, user: {}, permissions: [] } as unknown as AuthSession;
+const session = {
+  token: 't',
+  expiresIn: 3600,
+  user: {},
+  permissions: [],
+} as unknown as AuthSession;
 const apiError = (status: number, code: string) =>
   new HttpErrorResponse({ status, error: { error: { code, message: 'interno' } } });
 
 describe('LoginPage', () => {
   let fixture: ComponentFixture<LoginPage>;
   let page: LoginPage;
-  const auth = { login: vi.fn(), verifyMfa: vi.fn(), completeLogin: vi.fn() };
+  const auth = {
+    login: vi.fn(),
+    verifyMfa: vi.fn(),
+    completeLogin: vi.fn(),
+    passkeyOptions: vi.fn(),
+  };
+  const ceremony = { supported: vi.fn(), get: vi.fn() };
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
 
   beforeEach(() => {
     auth.login.mockReset();
     auth.verifyMfa.mockReset();
     auth.completeLogin.mockReset().mockResolvedValue(undefined);
+    auth.passkeyOptions.mockReset();
+    ceremony.supported.mockReset().mockReturnValue(true);
+    ceremony.get.mockReset();
     TestBed.configureTestingModule({
       imports: [LoginPage],
       providers: [
         provideRouter([]),
         MessageService,
         { provide: AuthService, useValue: auth },
+        { provide: PasskeyCeremonyService, useValue: ceremony },
         { provide: QR_GENERATOR, useValue: () => Promise.resolve('data:image/png;base64,QR') },
       ],
     });
@@ -153,5 +172,111 @@ describe('LoginPage', () => {
     auth.login.mockRejectedValue(apiError(401, 'INVALID_CREDENTIALS'));
     await page.submit();
     expect(page.error()).toContain('Revisa tu RUT o correo y clave');
+  });
+
+  describe('llave de acceso', () => {
+    const assertion = {
+      id: 'a',
+      rawId: 'a',
+      type: 'public-key',
+      clientExtensionResults: {},
+      response: {},
+    };
+    const buttonLabels = () =>
+      Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'), (b) =>
+        b.textContent?.trim(),
+      );
+
+    async function enter(methods: string[]) {
+      auth.login.mockResolvedValue({ step: 'mfa', challengeId, methods });
+      await page.submit();
+      fixture.detectChanges();
+    }
+
+    it('con llave y TOTP ofrece ambos métodos', async () => {
+      await enter(['passkey', 'totp']);
+      expect(buttonLabels().some((label) => label?.includes('Usar llave de acceso'))).toBe(true);
+      expect(text()).toContain('Código de verificación');
+      expect(text()).toContain('o con un código');
+    });
+
+    it('con solo llave oculta el formulario de código y la opción de recuperación', async () => {
+      await enter(['passkey']);
+      expect(buttonLabels().some((label) => label?.includes('Usar llave de acceso'))).toBe(true);
+      expect(text()).not.toContain('Código de verificación');
+      expect(buttonLabels().some((label) => label?.includes('código de recuperación'))).toBe(false);
+    });
+
+    it('con solo TOTP no muestra la llave y mantiene el comportamiento anterior', async () => {
+      await enter(['totp']);
+      expect(buttonLabels().some((label) => label?.includes('Usar llave de acceso'))).toBe(false);
+      expect(text()).toContain('Código de verificación');
+    });
+
+    it('un servidor anterior sin lista de métodos se trata como solo TOTP', async () => {
+      auth.login.mockResolvedValue({ step: 'mfa', challengeId });
+      await page.submit();
+      fixture.detectChanges();
+      expect(page.methods()).toEqual(['totp']);
+    });
+
+    it('firma el desafío con la llave y abre la sesión', async () => {
+      await enter(['passkey']);
+      const options = { publicKey: { challenge: 'BAUG' } };
+      auth.passkeyOptions.mockResolvedValue(options);
+      ceremony.get.mockResolvedValue(assertion);
+      auth.verifyMfa.mockResolvedValue({ session } satisfies MfaCompletion);
+      await page.usePasskey();
+      expect(auth.passkeyOptions).toHaveBeenCalledWith(challengeId);
+      expect(ceremony.get).toHaveBeenCalledWith(options);
+      expect(auth.verifyMfa).toHaveBeenCalledWith(challengeId, { passkey: assertion });
+      expect(auth.completeLogin).toHaveBeenCalledWith(session, undefined);
+    });
+
+    it('si el usuario cancela el aviso del dispositivo se queda en el paso y puede reintentar', async () => {
+      await enter(['passkey', 'totp']);
+      auth.passkeyOptions.mockResolvedValue({ publicKey: { challenge: 'BAUG' } });
+      ceremony.get.mockRejectedValue(new PasskeyCancelledError());
+      await page.usePasskey();
+      expect(page.view()).toBe('mfa');
+      expect(page.error()).toContain('Se canceló o expiró');
+      expect(auth.verifyMfa).not.toHaveBeenCalled();
+      expect(page.loading()).toBe(false);
+    });
+
+    it('una llave rechazada por el servidor muestra el error y no abre sesión', async () => {
+      await enter(['passkey']);
+      auth.passkeyOptions.mockResolvedValue({ publicKey: { challenge: 'BAUG' } });
+      ceremony.get.mockResolvedValue(assertion);
+      auth.verifyMfa.mockRejectedValue(apiError(400, 'INVALID_MFA_CODE'));
+      await page.usePasskey();
+      expect(page.error()).not.toBe('');
+      expect(auth.completeLogin).not.toHaveBeenCalled();
+    });
+
+    it('un desafío expirado al pedir las opciones vuelve a pedir la clave', async () => {
+      await enter(['passkey']);
+      auth.passkeyOptions.mockRejectedValue(apiError(400, 'CHALLENGE_INVALID'));
+      await page.usePasskey();
+      expect(page.view()).toBe('credentials');
+      expect(page.error()).toContain('expiró');
+    });
+
+    it('si el navegador no soporta llaves avisa y deja usar el código', async () => {
+      ceremony.supported.mockReturnValue(false);
+      await enter(['passkey', 'totp']);
+      expect(buttonLabels().some((label) => label?.includes('Usar llave de acceso'))).toBe(false);
+      expect(text()).toContain('no puede usarla');
+      expect(text()).toContain('Código de verificación');
+    });
+
+    it('no lanza dos solicitudes si se pulsa dos veces', async () => {
+      await enter(['passkey']);
+      auth.passkeyOptions.mockResolvedValue({ publicKey: { challenge: 'BAUG' } });
+      ceremony.get.mockResolvedValue(assertion);
+      auth.verifyMfa.mockResolvedValue({ session } satisfies MfaCompletion);
+      await Promise.all([page.usePasskey(), page.usePasskey()]);
+      expect(auth.verifyMfa).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -5,6 +5,7 @@ import { Tooltip } from 'primeng/tooltip';
 import { AuthService } from '../auth/auth.service';
 import { ThemeService } from '../theme/theme.service';
 import { AppMegaMenuComponent } from './app-mega-menu/app-mega-menu.component';
+import { SecurityBannerComponent } from '../../indomito-hub/profile/components/security-banner/security-banner.component';
 import { UserProfileMenuComponent } from '../../indomito-hub/profile/components/user-profile-menu/user-profile-menu.component';
 import type { AuthModule } from '../auth/auth.models';
 
@@ -27,6 +28,7 @@ const HOME_MODULE: AuthModule = {
     ButtonDirective,
     RouterOutlet,
     RouterLink,
+    SecurityBannerComponent,
     Tooltip,
     UserProfileMenuComponent,
   ],

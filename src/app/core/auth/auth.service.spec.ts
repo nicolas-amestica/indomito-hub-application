@@ -12,6 +12,9 @@ const STORAGE_KEY = 'indomito.auth.session';
 describe('AuthService', () => {
   const router = { navigateByUrl: vi.fn().mockResolvedValue(true) };
 
+  // La sesión de prueba no debe sobrevivir al archivo: otros specs del mismo entorno la restaurarían.
+  afterAll(() => sessionStorage.clear());
+
   beforeEach(() => {
     sessionStorage.clear();
     router.navigateByUrl.mockClear();
@@ -235,6 +238,89 @@ describe('AuthService', () => {
     call.flush({ data: { passwordReset: true } });
 
     await expect(request).resolves.toBeUndefined();
+  });
+
+  describe('segundo factor de la cuenta', () => {
+    const withSecurity = (security: AuthSession['security']): AuthSession => ({
+      ...authSession(jwtExpiringIn(3_600)),
+      ...(security ? { security } : {}),
+    });
+
+    it.each([
+      [{ totp: false, passkeys: 0 }, false],
+      [{ totp: true, passkeys: 0 }, true],
+      [{ totp: false, passkeys: 2 }, true],
+      [{ totp: true, passkeys: 1 }, true],
+    ])('con %j hasSecondFactor es %s', (security, expected) => {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(withSecurity(security)));
+      expect(TestBed.inject(AuthService).hasSecondFactor()).toBe(expected);
+    });
+
+    it('sin el dato de seguridad no asume que falte un segundo factor', () => {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(withSecurity(undefined)));
+      expect(TestBed.inject(AuthService).hasSecondFactor()).toBe(true);
+    });
+
+    it('sin sesión tampoco muestra el aviso', () => {
+      expect(TestBed.inject(AuthService).hasSecondFactor()).toBe(true);
+    });
+
+    it('se actualiza al renovar la sesión después de activar un factor', async () => {
+      sessionStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(withSecurity({ totp: false, passkeys: 0 })),
+      );
+      const service = TestBed.inject(AuthService);
+      const http = TestBed.inject(HttpTestingController);
+      expect(service.hasSecondFactor()).toBe(false);
+      const refresh = service.refreshPermissions();
+      http
+        .expectOne(`${environment.apiUrl}/auth/permisos`)
+        .flush({ data: withSecurity({ totp: false, passkeys: 1 }) });
+      await refresh;
+      expect(service.hasSecondFactor()).toBe(true);
+    });
+  });
+
+  describe('llaves de acceso en el inicio de sesión', () => {
+    it('pide las opciones del desafío al servidor sin disparar el toast global', async () => {
+      const service = TestBed.inject(AuthService);
+      const http = TestBed.inject(HttpTestingController);
+      const options = { publicKey: { challenge: 'BAUG' } };
+      const request = service.passkeyOptions('c'.repeat(43));
+      const call = http.expectOne(`${environment.apiUrl}/auth/mfa/passkey/opciones`);
+      expect(call.request.method).toBe('POST');
+      expect(call.request.body).toEqual({ challengeId: 'c'.repeat(43) });
+      call.flush({ data: options });
+      await expect(request).resolves.toEqual(options);
+    });
+
+    it('envía la aserción como credencial al verificar', async () => {
+      const service = TestBed.inject(AuthService);
+      const http = TestBed.inject(HttpTestingController);
+      const passkey = {
+        id: 'a',
+        rawId: 'a',
+        type: 'public-key' as const,
+        clientExtensionResults: {},
+        response: { clientDataJSON: 'x', authenticatorData: 'y', signature: 'z' },
+      };
+      const request = service.verifyMfa('c'.repeat(43), { passkey });
+      const call = http.expectOne(`${environment.apiUrl}/auth/mfa/verificar`);
+      expect(call.request.body).toEqual({ challengeId: 'c'.repeat(43), passkey });
+      call.flush({ data: authSession(jwtExpiringIn(3_600)) });
+      await request;
+    });
+
+    it('devuelve los métodos que la cuenta puede usar', async () => {
+      const service = TestBed.inject(AuthService);
+      const http = TestBed.inject(HttpTestingController);
+      const login = service.login('17137440-5', 'secret');
+      http.expectOne(`${environment.apiUrl}/auth/login`).flush({
+        data: { step: 'mfa', challengeId: 'c'.repeat(43), methods: ['passkey', 'totp'] },
+      });
+      await expect(login).resolves.toMatchObject({ methods: ['passkey', 'totp'] });
+    });
   });
 
   describe('verificación en dos pasos', () => {

@@ -1,7 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 import type { MfaStatus } from '../../../../shared/mfa/interfaces/mfa.interface';
+import { PasskeyCeremonyService } from '../../../../shared/mfa/services/passkey-ceremony.service';
 import { AccountMfaService } from '../../services/account-mfa.service';
+import { AccountPasskeyService } from '../../services/account-passkey.service';
 import { AccountSettingsDialogComponent } from './account-settings-dialog.component';
 
 const status = (overrides: Partial<MfaStatus> = {}): MfaStatus => ({
@@ -21,6 +23,13 @@ describe('AccountSettingsDialogComponent', () => {
     regenerateRecoveryCodes: vi.fn(),
     disable: vi.fn(),
   };
+  const passkeys = {
+    list: vi.fn(),
+    startRegistration: vi.fn(),
+    finishRegistration: vi.fn(),
+    remove: vi.fn(),
+  };
+  const ceremony = { supported: vi.fn(), create: vi.fn() };
   const body = () => document.body.textContent ?? '';
 
   async function open() {
@@ -32,9 +41,17 @@ describe('AccountSettingsDialogComponent', () => {
 
   beforeEach(() => {
     Object.values(api).forEach((fn) => fn.mockReset());
+    Object.values(passkeys).forEach((fn) => fn.mockReset());
+    passkeys.list.mockResolvedValue([]);
+    ceremony.supported.mockReset().mockReturnValue(true);
     TestBed.configureTestingModule({
       imports: [AccountSettingsDialogComponent],
-      providers: [MessageService, { provide: AccountMfaService, useValue: api }],
+      providers: [
+        MessageService,
+        { provide: AccountMfaService, useValue: api },
+        { provide: AccountPasskeyService, useValue: passkeys },
+        { provide: PasskeyCeremonyService, useValue: ceremony },
+      ],
     });
     fixture = TestBed.createComponent(AccountSettingsDialogComponent);
   });
@@ -106,5 +123,53 @@ describe('AccountSettingsDialogComponent', () => {
     fixture.detectChanges();
     await open();
     expect(api.getStatus).toHaveBeenCalledTimes(2);
+  });
+
+  it('incluye la sección de llaves de acceso junto a la del TOTP, ambas opcionales', async () => {
+    api.getStatus.mockResolvedValue(status());
+    await open();
+    expect(body()).toContain('Verificación en dos pasos');
+    expect(body()).toContain('Llaves de acceso');
+    expect(body()).toContain('Aún no tienes llaves de acceso');
+    expect(body()).toContain('Agregar llave de acceso');
+    expect(passkeys.list).toHaveBeenCalledTimes(1);
+  });
+
+  it('lista las llaves registradas con su nombre y permite eliminarlas', async () => {
+    api.getStatus.mockResolvedValue(status());
+    passkeys.list.mockResolvedValue([
+      {
+        id: 'abc',
+        name: 'Mi teléfono',
+        createdAt: '2026-02-03T10:00:00Z',
+        lastUsedAt: '2026-02-10T10:00:00Z',
+      },
+      { id: 'def', name: 'Notebook', createdAt: '2026-02-04T10:00:00Z' },
+    ]);
+    await open();
+    expect(body()).toContain('Mi teléfono');
+    expect(body()).toContain('Último uso 10-02-2026');
+    expect(body()).toContain('Notebook');
+    expect(body()).toContain('Sin usar');
+    expect(document.body.querySelector('button[aria-label="Eliminar Mi teléfono"]')).not.toBeNull();
+  });
+
+  it('en un navegador sin soporte avisa y no deja agregar llaves', async () => {
+    ceremony.supported.mockReturnValue(false);
+    api.getStatus.mockResolvedValue(status());
+    await open();
+    expect(body()).toContain('no permite usar llaves de acceso');
+    const add = Array.from(document.body.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Agregar llave de acceso'),
+    );
+    expect(add?.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('la sección de llaves muestra su propio error de carga sin afectar la del TOTP', async () => {
+    api.getStatus.mockResolvedValue(status());
+    passkeys.list.mockRejectedValue(new Error('red'));
+    await open();
+    expect(body()).toContain('No pudimos cargar tus llaves de acceso');
+    expect(body()).toContain('Activar verificación en dos pasos');
   });
 });

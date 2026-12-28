@@ -22,7 +22,9 @@ class HostComponent {
 
 /** Dispara un paste con el texto indicado y devuelve si alguien lo canceló (PrimeNG o la directiva). */
 function paste(fixture: ComponentFixture<HostComponent>, text: string): Event {
-  const target = (fixture.nativeElement as HTMLElement).querySelector('p-inputotp input') as HTMLElement;
+  const target = (fixture.nativeElement as HTMLElement).querySelector(
+    'p-inputotp input',
+  ) as HTMLElement;
   const event = new Event('paste', { bubbles: true, cancelable: true });
   Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } });
   target.dispatchEvent(event);
@@ -65,7 +67,9 @@ describe('OtpPasteDirective', () => {
   });
 
   it('deja de escuchar al destruirse', () => {
-    const target = (fixture.nativeElement as HTMLElement).querySelector('p-inputotp') as HTMLElement;
+    const target = (fixture.nativeElement as HTMLElement).querySelector(
+      'p-inputotp',
+    ) as HTMLElement;
     fixture.destroy();
     const event = new Event('paste', { bubbles: true, cancelable: true });
     Object.defineProperty(event, 'clipboardData', { value: { getData: () => '111 111' } });
