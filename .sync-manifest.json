@@ -10,7 +10,7 @@
       ],
       "outputPath": "ai/generated/app-ngx-hub/.claude/rules/global-rules.md",
       "targetPath": ".claude/rules/global-rules.md",
-      "checksum": "sha256:2d8e40130321c5718d75b800e381a24af505091ce6f69c1efaae50f031499abb"
+      "checksum": "sha256:8a3f4482709a78534b66ee993cf22b4cd15d1570e1a795d3696b59dc272cdaff"
     },
     {
       "sourcePaths": [
@@ -18,7 +18,7 @@
       ],
       "outputPath": "ai/generated/app-ngx-hub/.claude/rules/repo-rules.md",
       "targetPath": ".claude/rules/repo-rules.md",
-      "checksum": "sha256:e997dc479da12aac0cd0e1008924c693b02f5def5ad712668277c126cff7f769"
+      "checksum": "sha256:1a15e99a62fe4148af7c4183fc46bda8f4eb24d97338090d569be615b4f96f20"
     },
     {
       "sourcePaths": [
@@ -88,7 +88,7 @@
       ],
       "outputPath": "ai/generated/app-ngx-hub/AGENTS.md",
       "targetPath": "AGENTS.md",
-      "checksum": "sha256:bdf238d2f406f7a58c513f45620ac7bd42d89314bbf7cbacd0c8d8fc7c290c0d"
+      "checksum": "sha256:ef37e9e7f5fa07d2c4cc0a397885c0dab961d0f4ff8a9a9a7c0d8e64fa053da7"
     },
     {
       "sourcePaths": [
@@ -100,7 +100,7 @@
       ],
       "outputPath": "ai/generated/app-ngx-hub/CLAUDE.md",
       "targetPath": ".claude/CLAUDE.md",
-      "checksum": "sha256:9230b1b430d5de0a58ef83ea7cfc9c2e02f352b5e1582213492a9d1528f1a41f"
+      "checksum": "sha256:3f3ed0429d6604ac4c40f6219e26582b9f0675e5622127327f1c68fdd4178d8e"
     },
     {
       "sourcePaths": [
@@ -112,7 +112,7 @@
       ],
       "outputPath": "ai/generated/app-ngx-hub/GEMINI.md",
       "targetPath": ".gemini/GEMINI.md",
-      "checksum": "sha256:618e36ce5264dbb82613c4bcd6bf1d12b3108821cff11294d3221736c771ed78"
+      "checksum": "sha256:94de86ed44fbdbeed2971373b114490bcae90836883be1a13998de48491c47e3"
     },
     {
       "sourcePaths": [
@@ -216,5 +216,6 @@
   ],
   "managedBy": "indomito-context-compiler",
   "artifactFormatVersion": 1,
-  "sourceCommit": "105fd5b3040c5234bb9db95bfb9982bc0c53cdc0"
+  "sourceCommit": "eb12959175188e38c1b7764a11fd3d1311492361",
+  "sourceDirty": true
 }

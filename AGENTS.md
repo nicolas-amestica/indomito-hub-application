@@ -53,6 +53,7 @@ Aplica este protocolo desde el inicio de toda tarea, aunque el prompt no lo menc
 ## Seguridad
 
 - Auth: JWT propio HMAC-SHA256, validado por el Lambda Authorizer del repo `authorizer` (stack `iam-auth-{stage}`) en el API Gateway compartido. Un solo punto de autorización: también valida las sesiones opacas de lectura temporal de Inbox; los microservicios consumen su contexto y no validan tokens de sesión por su cuenta
+- MFA opcional: TOTP y passkeys (WebAuthn) gestionados por `api-identity`; el authorizer solo valida el JWT final. Detalle en `docs/standards/architecture/auth-flow.md`
 - Azure EntraID: el codigo existe en el authorizer pero esta **deshabilitado** (`azureEnabled: false`). El proyecto no usa Azure como proveedor de identidad
 - Credenciales y secretos: únicamente AWS SSM Parameter Store tipo **SecureString**, nunca hardcodeados. AWS Secrets Manager está prohibido para evitar costos fijos o adicionales.
 - **Variables de entorno**: únicamente vía AWS SSM Parameter Store tipo **SecureString**. Prohibido usar variables de entorno planas (no encriptadas), archivos `.env` en producción u otro servicio distinto de SSM SecureString para este fin.
@@ -314,6 +315,8 @@ SPA Angular 22 autenticada para la gestión de viajes, cotizaciones, contratos, 
 - Las capacidades públicas de consulta y pago pertenecen exclusivamente a `app-ngx-pay`. La vista interna temporal `/derivaciones/:phone` puede abrirse sin login, pero su lectura requiere una sesión opaca limitada a una conversación y validada por el authorizer, según `docs/standards/architecture/auth-flow.md`.
 - TSDoc en español para funciones públicas e interfaces.
 - Plantillas con `@if`, `@for` y `@switch`.
+
+- Seguridad de la cuenta: el diálogo Configuración tiene la pestaña Seguridad (TOTP y passkeys) en `shared/mfa`. Hay un aviso bajo el encabezado cuando la sesión no tiene ningún factor. Prueba de regresión: `npm run test:e2e:mfa`.
 
 ## Scopes de commits
 
