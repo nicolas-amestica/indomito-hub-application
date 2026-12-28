@@ -30,6 +30,8 @@ SPA Angular 22 autenticada para la gestión de viajes, cotizaciones, contratos, 
 - TSDoc en español para funciones públicas e interfaces.
 - Plantillas con `@if`, `@for` y `@switch`.
 
+- Seguridad de la cuenta: el diálogo Configuración tiene la pestaña Seguridad (TOTP y passkeys) en `shared/mfa`. Hay un aviso bajo el encabezado cuando la sesión no tiene ningún factor. Prueba de regresión: `npm run test:e2e:mfa`.
+
 ## Scopes de commits
 
 `core`, `app-auth`, `accounting`, `analytics`, `assign-installment`, `shared`, `client`, `configuration`, `documents`, `help`, `home`, `inbox`, `informative-media`, `layout`, `meet`, `passenger`, `payment`, `payment-history`, `profile`, `program`, `ticket`, `tools`

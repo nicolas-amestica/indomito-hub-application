@@ -19,7 +19,8 @@
     "version:dev": "node tools/versioning.js dev",
     "version:prd": "node tools/versioning.js prd",
     "build:deploy:dev": "npm run version:dev && npm run build:dev && npm run deploy:dev",
-    "build:deploy:prd": "npm run version:prd && npm run build:prd && npm run deploy:prd"
+    "build:deploy:prd": "npm run version:prd && npm run build:prd && npm run deploy:prd",
+    "test:e2e:mfa": "bash e2e/mfa/run.sh"
   },
   "private": true,
   "packageManager": "npm@11.12.1",

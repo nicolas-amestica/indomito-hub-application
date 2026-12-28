@@ -14,10 +14,23 @@
 >
   <!-- El contenido se crea solo con el diálogo abierto: al cerrarlo se descartan secretos pendientes y códigos. -->
   @if (visible()) {
-    <div class="grid grid-cols-[minmax(0,1fr)] gap-6">
-      <app-mfa-settings />
-      <hr class="border-line/75 dark:border-line/55" />
-      <app-passkey-settings />
-    </div>
+    <p-tabs [value]="activeTab()" (valueChange)="activeTab.set($event)" [lazy]="true">
+      <p-tablist class="bg-transparent!">
+        <p-tab value="security">
+          <span class="inline-flex items-center gap-2">
+            <span class="icon-[tabler--shield-lock] size-4" aria-hidden="true"></span>
+            <span>Seguridad</span>
+          </span>
+        </p-tab>
+        <!-- Nueva sección: agregar aquí su <p-tab value="..."> y abajo su <p-tabpanel>. -->
+      </p-tablist>
+      <p-tabpanels class="bg-transparent! px-0! pb-0!">
+        <p-tabpanel value="security">
+          <ng-template #content>
+            <app-security-settings />
+          </ng-template>
+        </p-tabpanel>
+      </p-tabpanels>
+    </p-tabs>
   }
 </p-dialog>

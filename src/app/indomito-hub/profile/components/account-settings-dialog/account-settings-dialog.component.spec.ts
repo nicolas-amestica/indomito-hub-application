@@ -172,4 +172,25 @@ describe('AccountSettingsDialogComponent', () => {
     expect(body()).toContain('No pudimos cargar tus llaves de acceso');
     expect(body()).toContain('Activar verificación en dos pasos');
   });
+
+  it('organiza la configuración en pestañas, con "Seguridad" como la pestaña activa', async () => {
+    api.getStatus.mockResolvedValue(status());
+    await open();
+    const tabs = Array.from(document.body.querySelectorAll('[role="tab"]'));
+    expect(tabs.map((tab) => tab.textContent?.trim())).toEqual(['Seguridad']);
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    expect(document.body.querySelector('[role="tablist"]')).not.toBeNull();
+    expect(document.body.querySelector('[role="tabpanel"]')?.getAttribute('aria-labelledby')).toBe(
+      tabs[0].id,
+    );
+  });
+
+  it('la pestaña Seguridad contiene la gestión del TOTP y de las llaves de acceso', async () => {
+    api.getStatus.mockResolvedValue(status());
+    await open();
+    const panel = document.body.querySelector('[role="tabpanel"]') as HTMLElement;
+    expect(panel).not.toBeNull();
+    expect(panel.querySelector('app-mfa-settings')).not.toBeNull();
+    expect(panel.querySelector('app-passkey-settings')).not.toBeNull();
+  });
 });

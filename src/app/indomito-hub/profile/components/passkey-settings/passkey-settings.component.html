@@ -104,6 +104,10 @@
               [ngModel]="name()"
               (ngModelChange)="name.set($event)"
           /></label>
+          <p class="-mt-2 text-xs text-muted">
+            Sugerimos el nombre según este dispositivo. Cámbialo si la llave estará en otro, por
+            ejemplo tu teléfono.
+          </p>
           <label class="grid gap-2 text-sm font-semibold text-ink" for="passkey-password"
             >Tu clave<input
               pInputText
