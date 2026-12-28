@@ -16,6 +16,7 @@ import { Message } from 'primeng/message';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { NotificationService } from '../../../../core/notifications/notification.service';
 import { MFA_CODE_LENGTH } from '../../constants/mfa.constants';
+import { OtpPasteDirective } from '../../directives/otp-paste.directive';
 import { formatManualKey } from '../../fn/format-manual-key';
 import { isCompleteCode } from '../../fn/is-complete-code';
 import { QR_GENERATOR } from '../../fn/qr-generator';
@@ -30,7 +31,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-mfa-setup',
-  imports: [FormsModule, ButtonDirective, InputOtp, Message, ProgressSpinner],
+  imports: [FormsModule, ButtonDirective, InputOtp, Message, OtpPasteDirective, ProgressSpinner],
   templateUrl: './mfa-setup.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

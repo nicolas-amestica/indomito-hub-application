@@ -10,6 +10,7 @@ import { Tag } from 'primeng/tag';
 import { MfaSetupComponent } from '../../../../shared/mfa/components/mfa-setup/mfa-setup.component';
 import { RecoveryCodesComponent } from '../../../../shared/mfa/components/recovery-codes/recovery-codes.component';
 import { MFA_CODE_LENGTH } from '../../../../shared/mfa/constants/mfa.constants';
+import { OtpPasteDirective } from '../../../../shared/mfa/directives/otp-paste.directive';
 import { isCompleteCode } from '../../../../shared/mfa/fn/is-complete-code';
 import type { MfaSetupConfirmation } from '../../../../shared/mfa/interfaces/mfa.interface';
 import { AccountMfaStore } from '../../stores/account-mfa.store';
@@ -28,6 +29,7 @@ const LOW_RECOVERY_CODES = 2;
     InputOtp,
     InputText,
     Message,
+    OtpPasteDirective,
     ProgressSpinner,
     Tag,
     MfaSetupComponent,

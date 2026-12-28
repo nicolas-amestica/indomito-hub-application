@@ -10,6 +10,7 @@ import type { LoginStep, MfaCompletion, MfaSetupChallenge } from '../../../../co
 import { apiErrorCode } from '../../../../core/http/api-error-code';
 import { NotificationService } from '../../../../core/notifications/notification.service';
 import { MFA_CODE_LENGTH } from '../../../../shared/mfa/constants/mfa.constants';
+import { OtpPasteDirective } from '../../../../shared/mfa/directives/otp-paste.directive';
 import { isCompleteCode } from '../../../../shared/mfa/fn/is-complete-code';
 import { mfaErrorMessage } from '../../../../shared/mfa/fn/mfa-error-message';
 import type { MfaSetupConfirmation } from '../../../../shared/mfa/interfaces/mfa.interface';
@@ -28,6 +29,7 @@ import { LOGIN_VIEW_COPY, type LoginView } from './login-view.constants';
     InputText,
     Message,
     MfaSetupComponent,
+    OtpPasteDirective,
     RecoveryCodesComponent,
   ],
   templateUrl: './login.page.html',

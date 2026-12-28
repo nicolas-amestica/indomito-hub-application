@@ -3,6 +3,7 @@ import { MFA_ERROR_MESSAGES, MFA_FALLBACK_ERROR } from '../constants/mfa.constan
 import { formatManualKey } from './format-manual-key';
 import { isCompleteCode } from './is-complete-code';
 import { mfaErrorMessage } from './mfa-error-message';
+import { normalizePastedCode } from './normalize-pasted-code';
 import { recoveryCodesText } from './recovery-codes-text';
 
 describe('mfaErrorMessage', () => {
@@ -38,9 +39,29 @@ describe('formatManualKey', () => {
 
 describe('recoveryCodesText', () => {
   it('incluye cada código y la fecha', () => {
-    const text = recoveryCodesText(['AAAA-BBBB-CCCC', 'DDDD-EEEE-FFFF'], new Date('2026-02-03T10:00:00Z'));
+    const text = recoveryCodesText(
+      ['AAAA-BBBB-CCCC', 'DDDD-EEEE-FFFF'],
+      new Date('2026-02-03T10:00:00Z'),
+    );
     expect(text).toContain('AAAA-BBBB-CCCC');
     expect(text).toContain('DDDD-EEEE-FFFF');
     expect(text).toContain('Generados: 2026-02-03');
   });
+});
+
+describe('normalizePastedCode', () => {
+  it.each([
+    ['123456', '123456'],
+    ['123 456', '123456'],
+    ['123\u00a0456', '123456'],
+    ['123-456', '123456'],
+    [' 123 456\n', '123456'],
+    ['Código: 123456', '123456'],
+    ['000 000', '000000'],
+  ])('«%s» -> %s', (text, expected) => expect(normalizePastedCode(text, 6)).toBe(expected));
+
+  it.each(['', '12345', '1234567', '12 34 5', 'abcdef', '123 456 789', null, undefined])(
+    'rechaza %j por no tener exactamente 6 dígitos',
+    (text) => expect(normalizePastedCode(text, 6)).toBeNull(),
+  );
 });
