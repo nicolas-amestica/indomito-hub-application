@@ -9,3 +9,15 @@
 import fc from 'fast-check';
 
 fc.configureGlobal({ numRuns: 100 });
+
+/**
+ * jsdom no implementa `ResizeObserver`, que usan los componentes de PrimeNG con indicador animado
+ * (por ejemplo `p-tablist`). Un doble inerte basta: ningún test depende de las mediciones de tamaño.
+ */
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  };
+}
