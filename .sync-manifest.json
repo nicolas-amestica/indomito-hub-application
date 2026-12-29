@@ -10,7 +10,7 @@
       ],
       "outputPath": "ai/generated/app-ngx-hub/.claude/rules/global-rules.md",
       "targetPath": ".claude/rules/global-rules.md",
-      "checksum": "sha256:8a3f4482709a78534b66ee993cf22b4cd15d1570e1a795d3696b59dc272cdaff"
+      "checksum": "sha256:94cab6f5b93989e051846e7face8dbdcfa3ae4e723403c6b943a357fc311616c"
     },
     {
       "sourcePaths": [
@@ -88,7 +88,7 @@
       ],
       "outputPath": "ai/generated/app-ngx-hub/AGENTS.md",
       "targetPath": "AGENTS.md",
-      "checksum": "sha256:ef37e9e7f5fa07d2c4cc0a397885c0dab961d0f4ff8a9a9a7c0d8e64fa053da7"
+      "checksum": "sha256:7e739a5bbdac183ec445651d9de167a10ab947c9b084a22fd3646f355ca67008"
     },
     {
       "sourcePaths": [
@@ -100,7 +100,7 @@
       ],
       "outputPath": "ai/generated/app-ngx-hub/CLAUDE.md",
       "targetPath": ".claude/CLAUDE.md",
-      "checksum": "sha256:3f3ed0429d6604ac4c40f6219e26582b9f0675e5622127327f1c68fdd4178d8e"
+      "checksum": "sha256:bb8e161ead6f4e3ffbd55f62b81d2af4b755f1a786d1d98c738ddc9eb1a7f313"
     },
     {
       "sourcePaths": [
@@ -112,7 +112,7 @@
       ],
       "outputPath": "ai/generated/app-ngx-hub/GEMINI.md",
       "targetPath": ".gemini/GEMINI.md",
-      "checksum": "sha256:94de86ed44fbdbeed2971373b114490bcae90836883be1a13998de48491c47e3"
+      "checksum": "sha256:6d139dc677e7d987110d22688e4653f1f0c493ea696cc508115edd1d7557ae93"
     },
     {
       "sourcePaths": [
@@ -216,6 +216,5 @@
   ],
   "managedBy": "indomito-context-compiler",
   "artifactFormatVersion": 1,
-  "sourceCommit": "eb12959175188e38c1b7764a11fd3d1311492361",
-  "sourceDirty": true
+  "sourceCommit": "77e6884082ef35131da7cc94e18c5e110ca07018"
 }
