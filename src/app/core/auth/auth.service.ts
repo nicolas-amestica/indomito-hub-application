@@ -94,6 +94,18 @@ export class AuthService {
     const { recoveryCodes, recoveryCodesRemaining, ...session } = data;
     return { session, recoveryCodes, recoveryCodesRemaining };
   }
+  async startPasswordless() {
+    return firstValueFrom(
+      this.http
+        .post<ApiEnvelope<{ challengeId: string; options: PasskeyRequestOptionsJson }>>(
+          `${environment.apiUrl}/auth/mfa/passkey/opciones`,
+          { passwordless: true },
+          { context: new HttpContext().set(SILENT_HTTP_ERRORS, true) },
+        )
+        .pipe(map((response) => response.data)),
+    );
+  }
+
   /** Pide al servidor las opciones para firmar con una llave de acceso durante el inicio de sesión. */
   async passkeyOptions(challengeId: string): Promise<PasskeyRequestOptionsJson> {
     return firstValueFrom(

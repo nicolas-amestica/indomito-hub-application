@@ -57,6 +57,7 @@ export class LoginPage {
   private challenge: LoginStep | null = null;
   private completion: MfaCompletion | null = null;
 
+  readonly passkeySupported = computed(() => this.ceremony.supported());
   readonly loading = signal(false);
   readonly error = signal('');
   readonly view = signal<LoginView>('credentials');
@@ -94,6 +95,14 @@ export class LoginPage {
       validators: [Validators.required, Validators.minLength(8), Validators.maxLength(128)],
     }),
   });
+
+  async signInWithPasskey() {
+    await this.run(async () => {
+      const { challengeId, options } = await this.auth.startPasswordless();
+      const passkey = await this.ceremony.get(options);
+      await this.finish(await this.auth.verifyMfa(challengeId, { passkey }));
+    });
+  }
 
   async submit() {
     if (this.form.invalid || this.loading()) return;

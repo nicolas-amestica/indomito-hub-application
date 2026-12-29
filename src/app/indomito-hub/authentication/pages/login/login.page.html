@@ -18,6 +18,17 @@
     <p class="mt-2 text-sm leading-6 text-white/55">{{ copy().description }}</p>
     @switch (view()) {
       @case ('credentials') {
+        @if (passkeySupported()) {
+          <button
+            pButton
+            type="button"
+            class="mt-8 w-full"
+            [disabled]="loading()"
+            (click)="signInWithPasskey()"
+          >
+            Entrar con llave de acceso
+          </button>
+        }
         <form class="mt-8 grid gap-5" [formGroup]="form" (ngSubmit)="submit()">
           <label class="grid gap-2 text-sm font-semibold text-white/80" for="login-identifier"
             >RUT o correo<input

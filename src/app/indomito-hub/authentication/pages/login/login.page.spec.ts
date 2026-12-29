@@ -29,6 +29,7 @@ describe('LoginPage', () => {
     verifyMfa: vi.fn(),
     completeLogin: vi.fn(),
     passkeyOptions: vi.fn(),
+    startPasswordless: vi.fn(),
   };
   const ceremony = { supported: vi.fn(), get: vi.fn() };
   const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
@@ -54,6 +55,17 @@ describe('LoginPage', () => {
     page = fixture.componentInstance;
     fixture.detectChanges();
     page.form.setValue({ login: 'op@example.com', password: 'clave-segura-123' });
+  });
+
+  it('ingresa con llave desde el formulario vacío', async () => {
+    page.form.reset();
+    auth.startPasswordless.mockResolvedValue({ challengeId, options: {} });
+    ceremony.get.mockResolvedValue({ id: 'llave' });
+    auth.verifyMfa.mockResolvedValue({ session });
+    await page.signInWithPasskey();
+    expect(auth.login).not.toHaveBeenCalled();
+    expect(auth.verifyMfa).toHaveBeenCalledWith(challengeId, { passkey: { id: 'llave' } });
+    expect(auth.completeLogin).toHaveBeenCalledWith(session, undefined);
   });
 
   it('con una cuenta sin segundo factor no muestra pasos adicionales', async () => {
