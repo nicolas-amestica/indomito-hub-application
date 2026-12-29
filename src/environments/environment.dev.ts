@@ -3,7 +3,7 @@
  */
 export const environment = {
   production: false,
-  version: 'v0.44.0',
+  version: 'v0.45.0',
   apiUrl: 'https://api.dev.girasindomito.cl',
   paymentPortalUrl: 'https://pagos.dev.girasindomito.cl',
   stage: 'dev',
