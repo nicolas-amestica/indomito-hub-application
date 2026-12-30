@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { NEVER, of } from 'rxjs';
@@ -33,7 +34,10 @@ describe('ContractFormPage · modalidad MANUAL', () => {
         MessageService,
         { provide: DocumentPreviewService, useValue: { open: vi.fn() } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
-        { provide: FavoritesService, useValue: { list: vi.fn().mockReturnValue(of([])) } },
+        {
+          provide: FavoritesService,
+          useValue: { list: vi.fn().mockReturnValue(of([])), get: vi.fn(() => NEVER) },
+        },
         { provide: ContractsService, useValue: { getConfiguration: () => NEVER } },
       ],
     });
@@ -44,6 +48,48 @@ describe('ContractFormPage · modalidad MANUAL', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  it('lista cotizaciones compartidas y consulta cada detalle con su propietario', () => {
+    const page = mount().componentInstance;
+    const api = TestBed.inject(FavoritesService);
+    expect(api.list).toHaveBeenCalledWith('cotizacion', true);
+    page['programs'].set([{ id: 'shared', sharedOwnerId: 'owner' }, { id: 'own' }] as ReturnType<
+      (typeof page)['programs']
+    >);
+    page['selectProgram']('shared');
+    expect(api.get).toHaveBeenCalledWith('shared', 'owner');
+    page['selectProgram']('own');
+    expect(api.get).toHaveBeenCalledWith('own', undefined);
+  });
+
+  it('conserva los controles y el orden de servicios en el contenido del contrato', () => {
+    const fixture = mount();
+    const page = fixture.componentInstance;
+    page['addService']();
+    page['addService']();
+    const services = page['services'];
+    services.setValue(['Bus', 'Hotel', 'Cena'].map((description) => ({ description })));
+    const dinner = services.at(2);
+    dinner.markAsTouched();
+    fixture.detectChanges();
+    const list = fixture.debugElement.query(By.css('p-table:has([pReorderableRowHandle])'));
+    expect(list.componentInstance.value).not.toBe(services.controls);
+    list.triggerEventHandler('onRowReorder', { dragIndex: 2, dropIndex: 0 });
+    fixture.detectChanges();
+    expect(list.queryAll(By.css('input')).map((input) => input.nativeElement.value)).toEqual([
+      'Cena',
+      'Bus',
+      'Hotel',
+    ]);
+    expect(services.at(0)).toBe(dinner);
+    expect(services.at(0).touched).toBe(true);
+    expect(services.dirty).toBe(true);
+    const descriptions = () =>
+      page['form'].getRawValue().plan.servicesIncluded.map((s) => s['description']);
+    expect(descriptions()).toEqual(['Cena', 'Bus', 'Hotel']);
+    list.triggerEventHandler('onRowReorder', { dragIndex: 0, dropIndex: 1 });
+    expect(descriptions()).toEqual(['Bus', 'Cena', 'Hotel']);
+  });
 
   it('MANUAL reutiliza el bloque grupal sin marcarse como pago grupal', () => {
     const fixture = mount();

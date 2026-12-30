@@ -40,7 +40,12 @@ import { FileUpload } from 'primeng/fileupload';
 import { InputNumber } from 'primeng/inputnumber';
 import { InputText } from 'primeng/inputtext';
 import { Select } from 'primeng/select';
-import { Table } from 'primeng/table';
+import {
+  ReorderableRow,
+  ReorderableRowHandle,
+  Table,
+  type TableRowReorderEvent,
+} from 'primeng/table';
 import { Checkbox } from 'primeng/checkbox';
 import { Textarea } from 'primeng/textarea';
 import { NotificationService } from '../../../../core/notifications/notification.service';
@@ -85,6 +90,8 @@ type ContractBusyAction = 'save' | 'preview' | 'approve' | 'load' | `status:${Co
 @Component({
   selector: 'app-contract-form-page',
   imports: [
+    ReorderableRow,
+    ReorderableRowHandle,
     DatePipe,
     ButtonDirective,
     Checkbox,
@@ -326,7 +333,7 @@ export class ContractFormPage {
   protected get passengers(): FormArray {
     return this.form.controls.passengers;
   }
-  protected get services(): FormArray {
+  protected get services(): FormArray<FormGroup> {
     return this.form.controls.plan.controls.servicesIncluded;
   }
   protected addRepresentative(client = false): void {
@@ -343,6 +350,18 @@ export class ContractFormPage {
   protected addService(): void {
     this.services.push(this.serviceGroup());
   }
+  protected reorderService({ dragIndex: from, dropIndex: to }: TableRowReorderEvent): void {
+    if (from === undefined || to === undefined) return;
+    const services = this.services;
+    if (from === to || from < 0 || to < 0 || from >= services.length || to >= services.length)
+      return;
+
+    const service = services.at(from);
+    services.removeAt(from, { emitEvent: false });
+    services.insert(to, service);
+    services.markAsDirty();
+  }
+
   protected remove(array: FormArray, index: number): void {
     if (array.length > 1) array.removeAt(index);
   }
@@ -382,10 +401,11 @@ export class ContractFormPage {
       this.programReference.set(null);
       return;
     }
-    if (!this.programs().some(({ id }) => id === programId)) return;
+    const summary = this.programs().find(({ id }) => id === programId);
+    if (!summary) return;
     this.programsLoading.set(true);
     this.favoritesApi
-      .get(programId)
+      .get(programId, summary.sharedOwnerId)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.programsLoading.set(false)),
@@ -954,7 +974,7 @@ export class ContractFormPage {
   private loadInitialData(editing: boolean): void {
     this.programsLoading.set(true);
     forkJoin({
-      programs: this.favoritesApi.list('cotizacion'),
+      programs: this.favoritesApi.list('cotizacion', true),
       configuration: this.api.getConfiguration('CTX'),
     })
       .pipe(

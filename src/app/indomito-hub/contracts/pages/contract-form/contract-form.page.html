@@ -393,7 +393,7 @@
           <span>Estado del contrato</span>
           <div class="flex min-h-10 w-full min-w-0 flex-wrap items-center gap-2">
             <span
-              class="max-w-full break-words rounded-full bg-surface-100 px-3 py-1.5 text-sm font-semibold text-ink"
+              class="max-w-full wrap-break-word rounded-full bg-surface-100 px-3 py-1.5 text-sm font-semibold text-ink"
             >
               {{ statusLabel() }}
             </span>
@@ -653,30 +653,43 @@
           Agregar servicio
         </button>
       </div>
-      <div formArrayName="servicesIncluded" class="space-y-3">
-        @for (group of services.controls; track group; let i = $index) {
-          <div [formGroupName]="i" class="flex items-start gap-3">
-            <div class="flex w-full flex-col gap-1">
-              <input
-                pInputText
-                formControlName="description"
-                class="w-full"
-                placeholder="Descripción del servicio incluido"
-              />
-            </div>
-            <button
-              pButton
-              type="button"
-              severity="danger"
-              outlined
-              [attr.aria-label]="'Quitar servicio ' + (i + 1)"
-              (click)="remove(services, i)"
-            >
-              Quitar
-            </button>
-          </div>
-        }
-      </div>
+      <!-- PrimeNG reordena su colección antes de emitir el evento. Mantener intacto el FormArray. -->
+      <p-table [value]="services.controls.slice()" (onRowReorder)="reorderService($event)">
+        <ng-template #body let-group let-i="rowIndex">
+          <tr [pReorderableRow]="i" [pReorderableRowDisabled]="services.length < 2">
+            <td class="px-0! py-1.5! border-0!">
+              <div [formGroup]="group" class="flex items-start gap-3">
+                @if (services.length > 1) {
+                  <span
+                    pReorderableRowHandle
+                    class="icon-[tabler--grip-vertical] size-5 shrink-0 cursor-grab self-center text-muted active:cursor-grabbing"
+                    title="Arrastrar para reordenar servicio"
+                    aria-hidden="true"
+                  ></span>
+                }
+                <div class="flex min-w-0 flex-1 flex-col gap-1">
+                  <input
+                    pInputText
+                    formControlName="description"
+                    class="w-full"
+                    placeholder="Descripción del servicio incluido"
+                  />
+                </div>
+                <button
+                  pButton
+                  type="button"
+                  severity="danger"
+                  outlined
+                  [attr.aria-label]="'Quitar servicio ' + (i + 1)"
+                  (click)="remove(services, i)"
+                >
+                  Quitar
+                </button>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
+      </p-table>
     </section>
 
     <section class="app-panel p-6" formGroupName="payments">
