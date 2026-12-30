@@ -28,18 +28,35 @@
         <article class="rounded-xl border border-line/75 dark:border-line/55 p-4">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <h2 class="truncate font-semibold">
-                {{ contract.institutionName || 'Sin institución' }}
+              <h2 class="font-semibold" [class.truncate]="contract.origin !== 'LEGACY'">
+                @if (contract.origin === 'LEGACY') {
+                  <p-overlaybadge
+                    value="legacy"
+                    severity="danger"
+                    class="mt-3 mr-7 max-w-[calc(100%-2rem)]"
+                  >
+                    <span class="block truncate">{{
+                      contract.institutionName || 'Sin institución'
+                    }}</span>
+                  </p-overlaybadge>
+                } @else {
+                  {{ contract.institutionName || 'Sin institución' }}
+                }
               </h2>
               <p class="mt-1 text-sm text-muted">
                 {{ contract.destination || 'Sin destino' }}
               </p>
             </div>
-            <span
-              class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold"
-              [class]="statusClass(contract.status)"
-              >{{ statusLabel(contract.status) }}</span
-            >
+            <div class="flex flex-col items-start gap-2">
+              <span
+                class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold"
+                [class]="statusClass(contract.status)"
+                >{{ statusLabel(contract.status) }}</span
+              >
+              @if (contract.tripStatus === 'COMPLETED') {
+                <p-tag severity="success" icon="pi pi-check-circle" value="Viaje completado" />
+              }
+            </div>
           </div>
           <dl class="mt-4 grid grid-cols-2 gap-3 text-sm">
             <div>
@@ -234,16 +251,33 @@
               </div>
             </td>
             <td class="border-line/75! dark:border-line/55!">
-              {{ contract.institutionName || 'Sin institución' }}
+              @if (contract.origin === 'LEGACY') {
+                <p-overlaybadge
+                  value="legacy"
+                  severity="danger"
+                  class="mt-3 mr-7 max-w-[calc(100%-2rem)]"
+                >
+                  <span class="block truncate">{{
+                    contract.institutionName || 'Sin institución'
+                  }}</span>
+                </p-overlaybadge>
+              } @else {
+                {{ contract.institutionName || 'Sin institución' }}
+              }
             </td>
             <td class="border-line/75! dark:border-line/55!">{{ contract.period }}</td>
             <td class="border-line/75! dark:border-line/55!">{{ contract.passengerCount }}</td>
             <td class="border-line/75! dark:border-line/55!">
-              <span
-                class="rounded-full px-3 py-1 text-xs font-semibold"
-                [class]="statusClass(contract.status)"
-                >{{ statusLabel(contract.status) }}</span
-              >
+              <div class="flex flex-col items-start gap-2">
+                <span
+                  class="rounded-full px-3 py-1 text-xs font-semibold"
+                  [class]="statusClass(contract.status)"
+                  >{{ statusLabel(contract.status) }}</span
+                >
+                @if (contract.tripStatus === 'COMPLETED') {
+                  <p-tag severity="success" icon="pi pi-check-circle" value="Viaje completado" />
+                }
+              </div>
             </td>
             <td class="border-line/75! dark:border-line/55!">
               @if (contract.status === 'APPROVED') {

@@ -1,3 +1,4 @@
+import { Tag } from 'primeng/tag';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import type { MenuItem } from 'primeng/api';
+import { OverlayBadge } from 'primeng/overlaybadge';
 import { Menu } from 'primeng/menu';
 import { Select } from 'primeng/select';
 import { ButtonDirective } from 'primeng/button';
@@ -29,6 +31,8 @@ import { NotificationService } from '../../../../core/notifications/notification
 @Component({
   selector: 'app-contract-list-page',
   imports: [
+    Tag,
+    OverlayBadge,
     ButtonDirective,
     ColumnFilter,
     DatePipe,

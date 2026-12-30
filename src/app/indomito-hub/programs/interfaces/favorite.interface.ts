@@ -20,6 +20,7 @@ export type FavoriteScope = 'cotizacion';
 
 /** Datos livianos que devuelve el listado de cotizaciones. */
 export interface FavoriteSummary {
+  tripStatus?: 'COMPLETED';
   id: string;
   name: string;
   scope: FavoriteScope;

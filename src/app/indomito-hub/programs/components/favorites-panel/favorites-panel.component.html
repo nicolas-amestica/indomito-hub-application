@@ -140,6 +140,9 @@
                       >{{ favorite.name }}</span
                     >
                   </button>
+                  @if (favorite.tripStatus === 'COMPLETED') {
+                    <p-tag severity="success" icon="pi pi-check-circle" value="Viaje completado" />
+                  }
                   @if (selectedFavorite()?.id === favorite.id) {
                     <span
                       class="rounded-full bg-brand px-2 py-0.5 text-[9px] font-semibold text-night"

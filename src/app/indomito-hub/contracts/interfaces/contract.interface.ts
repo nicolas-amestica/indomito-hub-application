@@ -108,6 +108,7 @@ export interface ContractContent {
   passengers: ContractPassenger[];
 }
 export interface Contract {
+  origin?: 'LEGACY';
   id: string;
   templateId?: string;
   templateRevisionId?: string;
@@ -134,6 +135,8 @@ export interface Contract {
   signedDocument?: ContractSignedDocument;
 }
 export interface ContractSummary {
+  tripStatus?: 'COMPLETED';
+  origin?: 'LEGACY';
   id: string;
   planName: string;
   institutionName: string;
