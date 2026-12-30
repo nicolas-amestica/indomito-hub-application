@@ -806,6 +806,13 @@
         </label>
       </div>
       <h3 class="mb-4 mt-7 font-semibold">Cuotas</h3>
+      @if (finalInstallment(); as final) {
+        <p class="mb-4 text-sm text-muted">
+          Cuota final diferenciada de
+          {{ final.amount | currency: 'CLP' : 'symbol-narrow' : '1.0-0' }}, con vencimiento el
+          {{ final.dueDate | date: 'dd/MM/yyyy' : 'UTC' }}.
+        </p>
+      }
       <div formGroupName="installments" class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         <label class="flex flex-col gap-2"
           ><span>Cantidad <span class="text-red-600" aria-hidden="true">*</span></span

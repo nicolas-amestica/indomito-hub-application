@@ -8,7 +8,7 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import {
   FormsModule,
   ReactiveFormsModule,
@@ -92,6 +92,7 @@ type ContractBusyAction = 'save' | 'preview' | 'approve' | 'load' | `status:${Co
   imports: [
     ReorderableRow,
     ReorderableRowHandle,
+    CurrencyPipe,
     DatePipe,
     ButtonDirective,
     Checkbox,
@@ -189,6 +190,7 @@ export class ContractFormPage {
   protected readonly templateRevisionId = signal<string | null>(null);
   protected readonly version = signal(0);
   protected readonly status = signal<ContractStatus>('DRAFT');
+  protected readonly finalInstallment = signal<{ amount: number; dueDate: string } | null>(null);
   protected readonly locked = signal(false);
   protected readonly signatureStatus = signal<ContractSignatureStatus>('NOT_REQUIRED');
   protected readonly signedDocument = signal<ContractSignedDocument | null>(null);
@@ -790,6 +792,7 @@ export class ContractFormPage {
   }
   private applyContract(contract: Contract): void {
     this.contractId.set(contract.id);
+    this.finalInstallment.set(contract.content.payments.installments.finalInstallment ?? null);
     this.templateId.set(contract.templateId ?? null);
     this.templateRevisionId.set(contract.templateRevisionId ?? null);
     this.version.set(contract.version);
@@ -881,7 +884,11 @@ export class ContractFormPage {
     const { travelRange: _, ...trip } = raw.trip;
     const { bankAccountId: __, ...paymentsWithInternalDate } = raw.payments;
     const { installmentStartDate: ___, ...installments } = paymentsWithInternalDate.installments;
-    const payments = { ...paymentsWithInternalDate, installments };
+    const finalInstallment = this.finalInstallment();
+    const payments = {
+      ...paymentsWithInternalDate,
+      installments: { ...installments, ...(finalInstallment ? { finalInstallment } : {}) },
+    };
     return {
       paymentMode: raw.paymentMode,
       representatives: raw.representatives,
@@ -1082,15 +1089,23 @@ export class ContractFormPage {
       downPayment: payments.downPayment.value ?? 0,
       installmentQuantity: payments.installments.controls.quantity.value ?? 0,
     });
+    const finalInstallment = this.finalInstallment();
+    const quantity = payments.installments.controls.quantity.value ?? 0;
+    const regularAmount =
+      finalInstallment && quantity > 1
+        ? (calculated.groupBalance - finalInstallment.amount) / (quantity - 1)
+        : null;
     payments.totalPassengers.setValue(calculated.payingPassengers, { emitEvent: false });
     payments.totalGroup.setValue(calculated.totalGroup, { emitEvent: false });
     payments.groupBalance.setValue(calculated.groupBalance, { emitEvent: false });
     payments.installments.controls.groupInstallmentValue.setValue(
-      calculated.groupInstallmentValue,
+      regularAmount ?? calculated.groupInstallmentValue,
       { emitEvent: false },
     );
     payments.installments.controls.individualInstallmentValue.setValue(
-      calculated.individualInstallmentValue,
+      regularAmount !== null && calculated.payingPassengers > 0
+        ? Math.ceil(regularAmount / calculated.payingPassengers)
+        : calculated.individualInstallmentValue,
       { emitEvent: false },
     );
   }

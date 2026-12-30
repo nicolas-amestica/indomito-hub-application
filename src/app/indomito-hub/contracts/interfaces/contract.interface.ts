@@ -80,6 +80,7 @@ export interface ContractContent {
     discountPercentage: number;
     installments: {
       quantity: number;
+      finalInstallment?: { amount: number; dueDate: string };
       groupInstallmentValue: number;
       individualInstallmentValue: number;
       startMonth: string;
