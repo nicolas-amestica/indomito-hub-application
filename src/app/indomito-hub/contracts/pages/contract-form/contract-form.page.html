@@ -57,7 +57,6 @@
           outlined
           aria-haspopup="true"
           class="w-full sm:w-auto"
-          [class.col-span-2]="!(status() === 'APPROVED' && auth.canAccess('PAYMENT_SETUP'))"
           (click)="excelMenu.toggle($event)"
         >
           <span class="icon-[tabler--file-spreadsheet] size-4" aria-hidden="true"></span>
